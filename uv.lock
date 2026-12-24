@@ -111,6 +111,12 @@ dev = [
     { name = "pytest" },
     { name = "ruff" },
 ]
+export = [
+    { name = "onnx" },
+    { name = "onnxconverter-common" },
+    { name = "onnxruntime" },
+    { name = "onnxslim" },
+]
 
 [package.metadata]
 requires-dist = [
@@ -121,6 +127,10 @@ requires-dist = [
     { name = "imagehash", marker = "extra == 'data'", specifier = ">=4.3.1" },
     { name = "matplotlib", specifier = ">=3.9.0" },
     { name = "numpy", specifier = ">=1.26.0" },
+    { name = "onnx", marker = "extra == 'export'", specifier = ">=1.16.0" },
+    { name = "onnxconverter-common", marker = "extra == 'export'", specifier = ">=1.14.0" },
+    { name = "onnxruntime", marker = "extra == 'export'", specifier = ">=1.19.0" },
+    { name = "onnxslim", marker = "extra == 'export'", specifier = ">=0.1.40" },
     { name = "opencv-python", specifier = ">=4.10.0" },
     { name = "pandas", specifier = ">=2.2.0" },
     { name = "pillow", specifier = ">=10.0.0" },
@@ -139,7 +149,7 @@ requires-dist = [
     { name = "ultralytics", specifier = ">=8.3.0" },
     { name = "uvicorn", extras = ["standard"], specifier = ">=0.32.0" },
 ]
-provides-extras = ["data", "dev"]
+provides-extras = ["data", "dev", "export"]
 
 [[package]]
 name = "attrs"
@@ -933,6 +943,15 @@ wheels = [
 ]
 
 [[package]]
+name = "flatbuffers"
+version = "26.12.11"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/16/5e/b88b67bff5f878109d34db3b2c01054aea23d1934524e618ea57e546ff13/flatbuffers-26.12.11.tar.gz", hash = "sha256:9b2ec241bf7e98b82efd06f422308af4a47e5dbe920997caa4debc7318d532ca", size = 25925, upload-time = "2026-12-12T03:56:22.95Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/e6/7f/bcc7654037a71c703a330be75a85a76b0b548c8d0edbfe092a662d268724/flatbuffers-26.12.11-py3-none-any.whl", hash = "sha256:d66fbef33012bcb895eed8254f91ced8c3d5ef4ed6019ae3fe96195edd53e6b3", size = 30962, upload-time = "2026-12-12T03:56:21.984Z" },
+]
+
+[[package]]
 name = "fonttools"
 version = "4.68.0"
 source = { registry = "https://pypi.org/simple" }
@@ -1496,6 +1515,28 @@ wheels = [
 ]
 
 [[package]]
+name = "ml-dtypes"
+version = "0.7.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
+    { name = "numpy", version = "2.5.5", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/bc/2d/4ce5532f433dfae6dc96ed4abd7a0e18106a63666bce8eb878d9ffdc0610/ml_dtypes-0.7.0.tar.gz", hash = "sha256:67fd890fb09d1e068cfe1b4dc8e204430ae7632102b4a4f854b093b6f02b3950", size = 4353024, upload-time = "2026-11-16T16:21:26.657Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/82/c2/634f85467e7fc2813ae52165a5e878b8b863ccb25c151b68b3eb40de1a12/ml_dtypes-0.7.0-cp311-cp311-macosx_10_9_universal2.whl", hash = "sha256:8b50c4b98e4bfde3b86fa8a623658ff5fca13c42d936f8223ad8bcf82d6fa400", size = 737433, upload-time = "2026-11-16T16:20:32.292Z" },
+    { url = "https://files.pythonhosted.org/packages/4d/82/5ccc768d22c4dd2c4869ae0266dbc41c6fcd8198429e401937539d99fd6d/ml_dtypes-0.7.0-cp311-cp311-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:7c094b42cb01f21e37e602a5cfe502ddaf6b5c60f66a162fd1e61f9a586558cb", size = 438897, upload-time = "2026-11-16T16:20:33.639Z" },
+    { url = "https://files.pythonhosted.org/packages/ed/ce/3e0eaaaca8e60ca12ec0ae396520d85a7ee4a132aa111e054accfa7c568d/ml_dtypes-0.7.0-cp311-cp311-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:d214c910cabaf80aa1ee37b0f25131e20d7a6474182e5293a68985b0421299da", size = 467165, upload-time = "2026-11-16T16:20:35.069Z" },
+    { url = "https://files.pythonhosted.org/packages/16/e0/b8749babde8d45345cd9a7147f7445794958f9b4a39c9020e0695af76d4f/ml_dtypes-0.7.0-cp311-cp311-win_amd64.whl", hash = "sha256:15fa56d3b2b31fce16c13935ff8693f95c42620fe0f81e93d1f2cdee19425540", size = 462925, upload-time = "2026-11-16T16:20:36.435Z" },
+    { url = "https://files.pythonhosted.org/packages/72/8e/a34e9c490539cbe4806e011c3e5449fb2c243b5be747cbf7421d1db42515/ml_dtypes-0.7.0-cp311-cp311-win_arm64.whl", hash = "sha256:0302deb4c0c69555f29ca6741458155b302f8294e850f04358c8a07bcdb7caf5", size = 589325, upload-time = "2026-11-16T16:20:37.994Z" },
+    { url = "https://files.pythonhosted.org/packages/6c/e4/5c1579cfac55dab603df1870be84fc270df32c1e81b96314976bf5814b26/ml_dtypes-0.7.0-cp312-cp312-macosx_10_13_universal2.whl", hash = "sha256:3cfe29fc79a00f4555c5319a32c549c10ec075ec888974ab4c0a59598e1f0f48", size = 738779, upload-time = "2026-11-16T16:20:39.543Z" },
+    { url = "https://files.pythonhosted.org/packages/9b/7c/39dd1b5b4458ea1c6d52f5161d92e78e723c05a33c172359dd420ca388be/ml_dtypes-0.7.0-cp312-cp312-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:7366e3ac8630e2bb35e67945391889225e2221c581c0831ec01a8cf50de3461a", size = 436741, upload-time = "2026-11-16T16:20:41.443Z" },
+    { url = "https://files.pythonhosted.org/packages/98/cc/d6949ae90ff708e8b9f1889f4e6bdb74c31b2603fa29936a97b52dd784fa/ml_dtypes-0.7.0-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:3c4e47f553a04d33886160a9600e2313e5bee8c1c3da997baa23c8fecbfab189", size = 463670, upload-time = "2026-11-16T16:20:42.875Z" },
+    { url = "https://files.pythonhosted.org/packages/60/21/3ca0cb91c528d6250d356e62645d868dc3276cb701cc194a2ae40ca99a83/ml_dtypes-0.7.0-cp312-cp312-win_amd64.whl", hash = "sha256:0b1d09c91aaa6f38052521d5377cecb1523f50d4aee7783183a955a6544b8ad6", size = 463335, upload-time = "2026-11-16T16:20:44.317Z" },
+    { url = "https://files.pythonhosted.org/packages/61/e0/6d97837f234b658a4f553b59b95e24799a4bd8e544e536435d8e85e0f005/ml_dtypes-0.7.0-cp312-cp312-win_arm64.whl", hash = "sha256:b29d506d51d994efce5e1f214a6cab77d96b796c5ab59a63f23d9a8c5b20e4dd", size = 587991, upload-time = "2026-11-16T16:20:45.95Z" },
+]
+
+[[package]]
 name = "mongoengine"
 version = "0.29.3"
 source = { registry = "https://pypi.org/simple" }
@@ -1829,6 +1870,88 @@ wheels = [
 ]
 
 [[package]]
+name = "onnx"
+version = "1.24.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "ml-dtypes" },
+    { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
+    { name = "numpy", version = "2.5.5", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
+    { name = "protobuf" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/64/e6/8851f9d5a8b74dc2e42f8a612bbc4df757df1aad993788b53324eaa0abd1/onnx-1.24.0.tar.gz", hash = "sha256:71c1e22aaca5228f64475bdc6b0ae95b71156967fcc0a0792df23ec186d46350", size = 1516659, upload-time = "2026-12-18T10:54:01.562Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/7c/8d/79ffecd9e760b48bb28c5b476fe73f9a3524af9e3b4c32acad77a96d6d3f/onnx-1.24.0-cp311-cp311-macosx_13_0_universal2.whl", hash = "sha256:df5ab32fdb51b0b0f3479a1c89b0ababf958c985d0531d1bfb68b5cea5a6f8ec", size = 5084929, upload-time = "2026-12-18T10:53:18.746Z" },
+    { url = "https://files.pythonhosted.org/packages/b1/4e/f520e451ecf259bc2f9b8e29c8639c9a0364f782d1273a6333d51a84d5e6/onnx-1.24.0-cp311-cp311-manylinux_2_26_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:ad4b07a5a93f4823313690af51bfd9017a78c591472cc152f5e0484daa478cf0", size = 3927832, upload-time = "2026-12-18T10:53:20.679Z" },
+    { url = "https://files.pythonhosted.org/packages/82/20/763ea8544370011f0302740a19bc77c3494c7867488803b95728160318bf/onnx-1.24.0-cp311-cp311-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:38fcfadcb9ad00b88f881d5cf97579d85c9ebd2e9445a4e71702f9c5cdda441a", size = 4172798, upload-time = "2026-12-18T10:53:22.305Z" },
+    { url = "https://files.pythonhosted.org/packages/c5/20/04a26bd19c60b68bb568b0428077eae203a8985c7f3e9be53c32b9bb96cd/onnx-1.24.0-cp311-cp311-win32.whl", hash = "sha256:3fd5d3f3a56a3de8c14a1963b53e62082033493a13feed79564239610a55cf21", size = 3002119, upload-time = "2026-12-18T10:53:24.124Z" },
+    { url = "https://files.pythonhosted.org/packages/1d/96/3115e499b0570ad101dfaf1bc0f70a0f1e906968cfa66eee6bc0a4e051a9/onnx-1.24.0-cp311-cp311-win_amd64.whl", hash = "sha256:0601720a2bc010885f2cf375478fd0f249fa1c8f27e4d8b826da26cc3e5f6d12", size = 3148312, upload-time = "2026-12-18T10:53:25.798Z" },
+    { url = "https://files.pythonhosted.org/packages/e4/f6/d29a253361c6686b754f0dc14651a322e11941cc76e1622f5220626b14c7/onnx-1.24.0-cp311-cp311-win_arm64.whl", hash = "sha256:84f23151fa97b6ea9358aa6aa47bcc76f91e7892333da76a7bcda9368bd2ed02", size = 3304837, upload-time = "2026-12-18T10:53:27.57Z" },
+    { url = "https://files.pythonhosted.org/packages/79/14/3c908fc0cb8fbf564f2d56c8b84fa6ed8c9997864b803cf4a375aaa39bbd/onnx-1.24.0-cp312-abi3-macosx_13_0_universal2.whl", hash = "sha256:04871a81801cc3e0909f0c7087addca03cc12fe2e53ec83428ac8d902c52fe64", size = 5083316, upload-time = "2026-12-18T10:53:29.346Z" },
+    { url = "https://files.pythonhosted.org/packages/7c/0d/b373b9bb0451ee8bb3c10e9a2c12632b8927df9a71cc4840c9b02eeebc7d/onnx-1.24.0-cp312-abi3-manylinux_2_26_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:94d8b4b1b7d39d72133902ce9900b1b38434af8f07e6b86cb743bdd496783f58", size = 3924626, upload-time = "2026-12-18T10:53:31.707Z" },
+    { url = "https://files.pythonhosted.org/packages/17/56/cf9846763395fcc7b0012b422321c94e74f8ee28c7be606bb8c80887004b/onnx-1.24.0-cp312-abi3-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:da67a0d13099bcaf833890bc173e1a5b69687259188e8f56f7e497e2a2156c78", size = 4168355, upload-time = "2026-12-18T10:53:33.802Z" },
+    { url = "https://files.pythonhosted.org/packages/1b/a3/56dece75a1600ba75d89649a0b58f9aec0641f63042b0b790465c1d470af/onnx-1.24.0-cp312-abi3-pyemscripten_2026_0_wasm32.whl", hash = "sha256:5dc20177b8424cbba1faf92710c3f7a736e2818563697b438253d6628c6090f0", size = 2617457, upload-time = "2026-12-18T10:53:35.604Z" },
+    { url = "https://files.pythonhosted.org/packages/a8/5e/4af0869072284df7eaa8ea590fa7a983de277c21ebaa0231a81319657fed/onnx-1.24.0-cp312-abi3-win32.whl", hash = "sha256:cdffb1a76df1b43a7c284ecf3ae2e3dea7d1b12171d9048e5bffac538b3bd0f0", size = 2998619, upload-time = "2026-12-18T10:53:37.301Z" },
+    { url = "https://files.pythonhosted.org/packages/42/77/2f0039edf0a058ae0c7fc4fdb6e1702c816e513fdab689750584c66bbedd/onnx-1.24.0-cp312-abi3-win_amd64.whl", hash = "sha256:98c0b35d11f6d458467e133c577e8787333035b21ca43f3d8d39324e57ea4802", size = 3145398, upload-time = "2026-12-18T10:53:39.249Z" },
+    { url = "https://files.pythonhosted.org/packages/e6/f5/045cbef05ab80f82699ab83d0804f395aaea7b0e84e23f5574d633a6b16f/onnx-1.24.0-cp312-abi3-win_arm64.whl", hash = "sha256:5e11e5abe6c975b8abd91a89a7a20b7e48041ca84856bf16f7adf81d4ab8f1d5", size = 3303012, upload-time = "2026-12-18T10:53:41.643Z" },
+]
+
+[[package]]
+name = "onnxconverter-common"
+version = "1.16.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
+    { name = "numpy", version = "2.5.5", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
+    { name = "onnx" },
+    { name = "packaging" },
+    { name = "protobuf" },
+]
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/4a/67/8dca1868a6e226f8d3f7d666cb6a48b79a60aad5267b16b24627cd8d9eb8/onnxconverter_common-1.16.0-py2.py3-none-any.whl", hash = "sha256:df39ee96f17fff119dff10dd245467651b60b9e8a96020eb93402239794852f7", size = 89511, upload-time = "2025-08-28T19:37:46.988Z" },
+]
+
+[[package]]
+name = "onnxruntime"
+version = "1.32.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "flatbuffers" },
+    { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
+    { name = "numpy", version = "2.5.5", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
+    { name = "packaging" },
+    { name = "protobuf" },
+]
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/b7/5d/50be370b540a6cb9ea173503f5418e8315dfe5757400ad7720542d348b94/onnxruntime-1.32.0-cp311-cp311-macosx_14_0_arm64.whl", hash = "sha256:366b9e53d07812cc5c92822cecf7563b76a8a0f32ba3bb8dd232a206ac3bcb6c", size = 22506162, upload-time = "2026-11-13T11:05:56.87Z" },
+    { url = "https://files.pythonhosted.org/packages/b7/30/103820b32e9dc1d1fcfc5b519fd2de5bd699d25a25895caf5d726350d1b5/onnxruntime-1.32.0-cp311-cp311-manylinux_2_28_aarch64.whl", hash = "sha256:2303372a85299b6757b0e11e1cbf13e410ddf7e10c37f4b37e99d1c90e7daf7c", size = 23195070, upload-time = "2026-11-13T11:06:00.34Z" },
+    { url = "https://files.pythonhosted.org/packages/1d/46/e6f356c9539d2eed44126de3421a81e217da2ad91b22dc11b379cb1e384f/onnxruntime-1.32.0-cp311-cp311-manylinux_2_28_x86_64.whl", hash = "sha256:5a34fc4dfeb5a7b4a74c95dcba1e773d722abda720b474edf1b0c419dc6d163d", size = 27773237, upload-time = "2026-11-13T11:06:03.754Z" },
+    { url = "https://files.pythonhosted.org/packages/07/ff/c797464da311c580ec477077a5c65d7841599a46c35392b5978c0a5ae9a4/onnxruntime-1.32.0-cp311-cp311-win_amd64.whl", hash = "sha256:d7e0c45cc5f456ad7805e6dd256a7662736cda9c2fd17becae194eb3c2f6df72", size = 16695880, upload-time = "2026-11-13T11:06:06.877Z" },
+    { url = "https://files.pythonhosted.org/packages/bd/ff/e14181a5315745007f06612d963c6f739b371452b089b5b8109c2379bd32/onnxruntime-1.32.0-cp311-cp311-win_arm64.whl", hash = "sha256:23361cdf98afac352d10aa7d9e0a10ceaeb02d38430fb693c6eff370196db62d", size = 16027290, upload-time = "2026-11-13T11:06:10.172Z" },
+    { url = "https://files.pythonhosted.org/packages/6f/a4/480cd367bc135dd9951c89d461cc6af6be9302cd2ce91e231f6cb0e7ee1b/onnxruntime-1.32.0-cp312-cp312-macosx_14_0_arm64.whl", hash = "sha256:d52510bbbcc880c13b826f7d75cdf33ac5cf0bb864d960000fc29ce73f0cb83e", size = 22519308, upload-time = "2026-11-13T11:06:13.395Z" },
+    { url = "https://files.pythonhosted.org/packages/4a/8f/1e43fb994513c7c7a9c6965272ef89d963c1bd4080993a6267bf913701d1/onnxruntime-1.32.0-cp312-cp312-manylinux_2_28_aarch64.whl", hash = "sha256:e36c187006e7a7c8b8d6d57f1a209dd63f52430dca6c282b177718ad6b841054", size = 23196724, upload-time = "2026-11-13T11:06:16.67Z" },
+    { url = "https://files.pythonhosted.org/packages/a3/81/55845186c20cba59f614991f4065dea148e48eeb9749893768c85ce64327/onnxruntime-1.32.0-cp312-cp312-manylinux_2_28_x86_64.whl", hash = "sha256:99e1074c4b2197accd5073052a465361be17b89c093b8ffb6e6bd8f986c52df8", size = 27780211, upload-time = "2026-11-13T11:06:19.734Z" },
+    { url = "https://files.pythonhosted.org/packages/a9/3e/27039badc39a1b01628b6b40b1ff1bf4a886e6dfb2f311c483606b7c86f7/onnxruntime-1.32.0-cp312-cp312-win_amd64.whl", hash = "sha256:efe7456952c243a05a53d5b8732953625144642c2f3989094277f6217f0c0c40", size = 16698767, upload-time = "2026-11-13T11:06:22.618Z" },
+    { url = "https://files.pythonhosted.org/packages/5d/e1/2ee4e15cebe7c2868e1d9ef391450db0951e6bbb2f01b2eb926722e19397/onnxruntime-1.32.0-cp312-cp312-win_arm64.whl", hash = "sha256:64d394c69d561af3efd4d4f49dcac8f11d0ce135a20701c16d53b74056cd4cf8", size = 16030610, upload-time = "2026-11-13T11:06:25.786Z" },
+]
+
+[[package]]
+name = "onnxslim"
+version = "0.1.101"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "colorama" },
+    { name = "ml-dtypes" },
+    { name = "onnx" },
+    { name = "packaging" },
+    { name = "sympy" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/42/8d/8670923b569c0e266ed77f29b872dc022552cd5f98530c436ba7f3aba967/onnxslim-0.1.101.tar.gz", hash = "sha256:2cc614550d91b1f4b73ade4e9be5d323db2703f4fc949e9173ee8a6ed8ac7de7", size = 630085, upload-time = "2026-12-18T10:50:05.119Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/9b/ad/68212c649b1edc2171d7d380fa99d671ef0426082a9f4c0f643443021003/onnxslim-0.1.101-py3-none-any.whl", hash = "sha256:157b8e6dc1aa74519d26e02025b9a6cdce8a9795b65fdf77e9857b09dfec11cc", size = 258724, upload-time = "2026-12-18T10:50:03.963Z" },
+]
+
+[[package]]
 name = "opencv-python"
 version = "5.1.0.95"
 source = { registry = "https://pypi.org/simple" }
@@ -2069,6 +2192,21 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/f5/3c/eb7c35f4dcede96fca1842dac5f4f5d15511aa4b52f3a961219e68ae9204/priority-2.0.0.tar.gz", hash = "sha256:c965d54f1b8d0d0b19479db3924c7c36cf672dbf2aec92d43fbdaf4492ba18c0", size = 24792, upload-time = "2021-06-27T10:15:05.487Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/5e/5f/82c8074f7e84978129347c2c6ec8b6c59f3584ff1a20bc3c940a3e061790/priority-2.0.0-py3-none-any.whl", hash = "sha256:6f8eefce5f3ad59baf2c080a664037bb4725cd0a790d53d59ab4059288faf6aa", size = 8946, upload-time = "2021-06-27T10:15:03.856Z" },
+]
+
+[[package]]
+name = "protobuf"
+version = "7.37.1"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/09/7c/fce343fae4aba7b09f027d29c98eb005dc464f7ba12eb3b6b43187c3a178/protobuf-7.37.1.tar.gz", hash = "sha256:31850dc4fd9169be656bcf8f02821cf58f952e50470e5d528490e07d0cdf6019", size = 542364, upload-time = "2026-12-18T21:01:35.325Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/ec/5e/92e4f253cdc5a3c5ff1ddddef8342294480e75d7fd36cf3b0329ee21fa67/protobuf-7.37.1-cp310-abi3-macosx_10_9_universal2.whl", hash = "sha256:e68478a816f168492354ee05fea56fd114ecf3d19014a9e8bd2afb15ecb82713", size = 486514, upload-time = "2026-12-18T21:01:26.117Z" },
+    { url = "https://files.pythonhosted.org/packages/0b/b6/abbc80fa6221c7fd927a65eb7b2e1b2796532f0f275f9af2a43f9dcef36c/protobuf-7.37.1-cp310-abi3-manylinux2014_aarch64.whl", hash = "sha256:c494ba8431716cae99d878cf5c7bacb778e4037b0da3c9b060e93e799705801b", size = 359446, upload-time = "2026-12-18T21:01:28.398Z" },
+    { url = "https://files.pythonhosted.org/packages/9a/33/a2787776bf762e965670a3545bd05fda2ae98a0e054ff89c83c1752ee779/protobuf-7.37.1-cp310-abi3-manylinux2014_s390x.whl", hash = "sha256:df4e4918134e239a426cc4299403cb00c1ea09675929037f54b7505728307b9e", size = 377679, upload-time = "2026-12-18T21:01:29.475Z" },
+    { url = "https://files.pythonhosted.org/packages/75/4d/b7a3fe939b2401acba4492e7b19881c001cc3de7a2e500147cb7832b880c/protobuf-7.37.1-cp310-abi3-manylinux2014_x86_64.whl", hash = "sha256:bd78ca54d30a0569dafd4230d20891906145c06a98343e83bf71b186fca81417", size = 360691, upload-time = "2026-12-18T21:01:30.749Z" },
+    { url = "https://files.pythonhosted.org/packages/0c/04/6cc16162d2d5eb6ad480bb94d41056db3aae16f89929ae846e05c4f6f536/protobuf-7.37.1-cp310-abi3-win32.whl", hash = "sha256:f2451de396a6af66a83f30ee5fdbbe45bd3d1e85f5c3b56b30715140560e5a5e", size = 459864, upload-time = "2026-12-18T21:01:31.807Z" },
+    { url = "https://files.pythonhosted.org/packages/42/58/ad17a11e101083565f338e9d21aa31bff4a10a81cbfec25f3dc6153bee11/protobuf-7.37.1-cp310-abi3-win_amd64.whl", hash = "sha256:95e9203bdda228df098d4edee78602d00d31939189cddebd488e2c3990834cc8", size = 473735, upload-time = "2026-12-18T21:01:33.124Z" },
+    { url = "https://files.pythonhosted.org/packages/f3/bc/b6e53029e29a62f5c1d0390027f4e05232454fa94a4dc888e99aaa7d78ae/protobuf-7.37.1-py3-none-any.whl", hash = "sha256:4bd055200f6efc2ce1a7bdfc73c9849092b2c12b3a3f6be4d39cc1d1c4a7331d", size = 181457, upload-time = "2026-12-18T21:01:34.288Z" },
 ]
 
 [[package]]

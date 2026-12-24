@@ -38,10 +38,12 @@ app = typer.Typer(
 data_app = typer.Typer(help="Perintah pengambilan, ekstraksi, dan pembangunan dataset.")
 train_app = typer.Typer(help="Perintah pelatihan model YOLOv12 dan EfficientNetV2-S.")
 evaluate_app = typer.Typer(help="Perintah evaluasi metrik dan benchmark performa.")
+export_app = typer.Typer(help="Perintah ekspor ONNX, kuantisasi, dan uji parity Phase 0.")
 
 app.add_typer(data_app, name="data")
 app.add_typer(train_app, name="train")
 app.add_typer(evaluate_app, name="evaluate")
+app.add_typer(export_app, name="export")
 
 console = Console()
 
@@ -838,6 +840,88 @@ def evaluate_all(
         f"Classifier Macro-F1: {summary['classifier']['metrics']['macro_f1']:.4f} | "
         f"End-to-End Fusion Acc: {e2e_acc:.4f} | "
         f"FPS: {summary['benchmark']['fps_mean']}"
+    )
+
+
+@export_app.command("onnx")
+def export_onnx_cmd(
+    output_dir: Annotated[
+        Path | None,
+        typer.Option("--output-dir", help="Direktori output model ONNX (default: models/onnx)."),
+    ] = None,
+    opset: Annotated[int, typer.Option("--opset", min=12, max=21)] = 17,
+    calibration_samples: Annotated[
+        int, typer.Option("--calibration-samples", min=20, max=1000)
+    ] = 200,
+    simplify: Annotated[bool, typer.Option("--simplify/--no-simplify")] = True,
+) -> None:
+    """Ekspor YOLOv12 (320/416 & 640) dan EfficientNetV2-S (FP32/FP16/INT8) ke ONNX."""
+    from attire_compliance.export.onnx_export import export_all_onnx
+
+    console.print("[cyan]Mengekspor model Phase 0 ke ONNX static shape + kuantisasi...[/cyan]")
+    manifest = export_all_onnx(
+        output_dir=output_dir,
+        opset=opset,
+        simplify=simplify,
+        calibration_samples=calibration_samples,
+    )
+    table = Table(title="Phase 0 — Ringkasan Ekspor ONNX")
+    table.add_column("Key", style="bold")
+    table.add_column("Berkas")
+    table.add_column("Presisi")
+    table.add_column("Input")
+    table.add_column("Output")
+    table.add_column("Ukuran (MB)", justify="right")
+    for key, info in manifest["models"].items():
+        inp = info["inputs"][0]
+        out = info["outputs"][0]
+        table.add_row(
+            key,
+            info["file"],
+            info["precision"],
+            f"{inp['dtype']} {inp['shape']}",
+            f"{out['dtype']} {out['shape']}",
+            f"{info['size_mb']:.2f}",
+        )
+    console.print(table)
+    console.print("[green]Manifest disimpan ke models/onnx/manifest.json[/green]")
+
+
+@export_app.command("parity")
+def export_parity_cmd(
+    onnx_dir: Annotated[Path | None, typer.Option("--onnx-dir")] = None,
+    output_report: Annotated[Path | None, typer.Option("--output-report")] = None,
+    full_val: Annotated[
+        bool,
+        typer.Option(
+            "--full-val/--skip-full-val",
+            help="Jalankan validasi mAP@50 penuh Ultralytics pada berkas ONNX (1.199 gambar).",
+        ),
+    ] = True,
+) -> None:
+    """Jalankan uji parity akurasi Python ORT vs PyTorch & siapkan sampel browser benchmark."""
+    from attire_compliance.export.parity import run_phase0_parity
+
+    console.print("[cyan]Menjalankan validasi parity ONNX Phase 0...[/cyan]")
+    report = run_phase0_parity(
+        onnx_dir=onnx_dir,
+        output_report_path=output_report,
+        run_full_detector_val=full_val,
+    )
+    table = Table(title="Phase 0 — Gate Checks Python Parity")
+    table.add_column("Check", style="bold")
+    table.add_column("Status")
+    for k, v in report["gate_checks_python"].items():
+        if v is True:
+            badge = "[green]PASS[/green]"
+        elif v is None:
+            badge = "[yellow]SKIP[/yellow]"
+        else:
+            badge = "[red]FAIL[/red]"
+        table.add_row(k, badge)
+    console.print(table)
+    console.print(
+        "[green]Laporan parity disimpan ke outputs/reports/phase0_python_parity_report.json[/green]"
     )
 
 

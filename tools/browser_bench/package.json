@@ -1,0 +1,10 @@
+{
+  "name": "attire-browser-bench",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Local Phase 0 browser benchmark harness for YOLOv12 + EfficientNetV2-S ONNX Runtime Web (WebGPU vs WASM multi-thread)",
+  "dependencies": {
+    "onnxruntime-web": "^1.21.0"
+  }
+}

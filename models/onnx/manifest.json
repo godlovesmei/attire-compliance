@@ -1,0 +1,368 @@
+{
+  "schema_version": "1.0.0",
+  "model_version": "v1",
+  "generated_at": "2026-12-23T19:36:10.417654+00:00",
+  "opset": 17,
+  "classes": [
+    {
+      "id": 0,
+      "name": "pakaian_berkerah",
+      "display_name": "Pakaian Berkerah",
+      "role": "required_top"
+    },
+    {
+      "id": 1,
+      "name": "jas_almamater",
+      "display_name": "Jas Almamater",
+      "role": "required_top"
+    },
+    {
+      "id": 2,
+      "name": "kaos_oblong",
+      "display_name": "Kaos Oblong",
+      "role": "violation"
+    },
+    {
+      "id": 3,
+      "name": "bawahan_panjang",
+      "display_name": "Bawahan Panjang",
+      "role": "required_bottom"
+    },
+    {
+      "id": 4,
+      "name": "sepatu",
+      "display_name": "Sepatu",
+      "role": "required_foot"
+    },
+    {
+      "id": 5,
+      "name": "sandal",
+      "display_name": "Sandal",
+      "role": "violation"
+    }
+  ],
+  "classifier": {
+    "backbone": "tf_efficientnetv2_s.in21k_ft_in1k",
+    "class_names": [
+      "tidak_sesuai",
+      "sesuai"
+    ],
+    "idx_sesuai": 1,
+    "idx_tidak_sesuai": 0,
+    "imgsz": 224,
+    "letterbox": true,
+    "letterbox_fill": 114,
+    "baked_normalization": true,
+    "baked_softmax": true,
+    "norm_mean": [
+      0.5,
+      0.5,
+      0.5
+    ],
+    "norm_std": [
+      0.5,
+      0.5,
+      0.5
+    ]
+  },
+  "thresholds": {
+    "person_conf": 0.5,
+    "attribute_conf_default": 0.45,
+    "iou_nms": 0.5,
+    "association_min_ioa": 0.5,
+    "per_class": {
+      "pakaian_berkerah": 0.45,
+      "jas_almamater": 0.45,
+      "kaos_oblong": 0.45,
+      "bawahan_panjang": 0.45,
+      "sepatu": 0.4,
+      "sandal": 0.4
+    }
+  },
+  "fusion": {
+    "mode": "fusion",
+    "classifier_veto_threshold": 0.8,
+    "almamater_overrides_tshirt": true,
+    "smoothing_window": 15,
+    "bottom_edge_margin_px": 10,
+    "person_pad_ratio": 0.1
+  },
+  "models": {
+    "person_320": {
+      "file": "yolo12n_person_320.onnx",
+      "opset": 17,
+      "size_bytes": 10575939,
+      "size_mb": 10.09,
+      "sha256": "bd94ea08c1a2a1f82e8dcf7ebc25f4d58cd9e86dea2f6e1e226a188b0269c5ff",
+      "inputs": [
+        {
+          "name": "images",
+          "dtype": "float32",
+          "shape": [
+            1,
+            3,
+            320,
+            320
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "name": "output0",
+          "dtype": "float32",
+          "shape": [
+            1,
+            84,
+            2100
+          ]
+        }
+      ],
+      "node_count": 484,
+      "smoke_test_ok": true,
+      "imgsz": 320,
+      "stage": "stage0_person",
+      "precision": "fp32",
+      "source_weights": "yolo12n.pt"
+    },
+    "person_416": {
+      "file": "yolo12n_person_416.onnx",
+      "opset": 17,
+      "size_bytes": 10605171,
+      "size_mb": 10.11,
+      "sha256": "f7c2a5247714805e6f9f3389f64959082b30fe67a14860860783eec752234a29",
+      "inputs": [
+        {
+          "name": "images",
+          "dtype": "float32",
+          "shape": [
+            1,
+            3,
+            416,
+            416
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "name": "output0",
+          "dtype": "float32",
+          "shape": [
+            1,
+            84,
+            3549
+          ]
+        }
+      ],
+      "node_count": 484,
+      "smoke_test_ok": true,
+      "imgsz": 416,
+      "stage": "stage0_person",
+      "precision": "fp32",
+      "source_weights": "yolo12n.pt"
+    },
+    "person_640": {
+      "file": "yolo12n_person_640.onnx",
+      "opset": 17,
+      "size_bytes": 10702269,
+      "size_mb": 10.21,
+      "sha256": "3674d5400151d677121084e3b7fdbccbba6f4d2666b31d18cab92ba153cf30f7",
+      "inputs": [
+        {
+          "name": "images",
+          "dtype": "float32",
+          "shape": [
+            1,
+            3,
+            640,
+            640
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "name": "output0",
+          "dtype": "float32",
+          "shape": [
+            1,
+            84,
+            8400
+          ]
+        }
+      ],
+      "node_count": 484,
+      "smoke_test_ok": true,
+      "imgsz": 640,
+      "stage": "stage0_person",
+      "precision": "fp32",
+      "source_weights": "yolo12n.pt"
+    },
+    "attribute_640": {
+      "file": "yolo12n_attire_v1_640.onnx",
+      "opset": 17,
+      "size_bytes": 10629357,
+      "size_mb": 10.14,
+      "sha256": "c3b40ddbd785a057aa74c202154afc3d4681a3bb1802a60ea8c9e2b24ba11378",
+      "inputs": [
+        {
+          "name": "images",
+          "dtype": "float32",
+          "shape": [
+            1,
+            3,
+            640,
+            640
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "name": "output0",
+          "dtype": "float32",
+          "shape": [
+            1,
+            10,
+            8400
+          ]
+        }
+      ],
+      "node_count": 484,
+      "smoke_test_ok": true,
+      "imgsz": 640,
+      "stage": "stage1_attribute",
+      "precision": "fp32",
+      "source_weights": "yolo12n_attire_v1.pt"
+    },
+    "classifier_fp32": {
+      "file": "effnetv2s_compliance_v1_224_fp32.onnx",
+      "opset": 17,
+      "size_bytes": 80641698,
+      "size_mb": 76.91,
+      "sha256": "1de469bfbae1dda9a15276979ffafbb8f4fe0eb08b8088d53a97c8441fc1128c",
+      "inputs": [
+        {
+          "name": "images",
+          "dtype": "float32",
+          "shape": [
+            1,
+            3,
+            224,
+            224
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "name": "probs",
+          "dtype": "float32",
+          "shape": [
+            1,
+            2
+          ]
+        }
+      ],
+      "node_count": 505,
+      "smoke_test_ok": true,
+      "smoke_max_abs_diff": 6e-07,
+      "imgsz": 224,
+      "stage": "stage2_classifier",
+      "precision": "fp32",
+      "source_weights": "effnetv2s_compliance_v1.pt",
+      "baked_normalization": true,
+      "baked_softmax": true
+    },
+    "classifier_fp16": {
+      "file": "effnetv2s_compliance_v1_224_fp16.onnx",
+      "opset": 17,
+      "size_bytes": 40435668,
+      "size_mb": 38.56,
+      "sha256": "74b3d81b8c6ba75ada37f1d5fff736ac7f8bb5b2282726f2fdb38ebce9fde84a",
+      "inputs": [
+        {
+          "name": "images",
+          "dtype": "float32",
+          "shape": [
+            1,
+            3,
+            224,
+            224
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "name": "probs",
+          "dtype": "float32",
+          "shape": [
+            1,
+            2
+          ]
+        }
+      ],
+      "node_count": 507,
+      "stage": "stage2_classifier",
+      "precision": "fp16",
+      "imgsz": 224,
+      "source_weights": "effnetv2s_compliance_v1.pt",
+      "baked_normalization": true,
+      "baked_softmax": true,
+      "quantization": {
+        "keep_io_types": true,
+        "op_block_list": "default"
+      }
+    },
+    "classifier_int8": {
+      "file": "effnetv2s_compliance_v1_224_int8.onnx",
+      "opset": 17,
+      "size_bytes": 22693622,
+      "size_mb": 21.64,
+      "sha256": "2172541acbb6ed52df17e5f06ba74183b99714bcf3217d6200429be74a56c0fa",
+      "inputs": [
+        {
+          "name": "images",
+          "dtype": "float32",
+          "shape": [
+            1,
+            3,
+            224,
+            224
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "name": "probs",
+          "dtype": "float32",
+          "shape": [
+            1,
+            2
+          ]
+        }
+      ],
+      "node_count": 1849,
+      "stage": "stage2_classifier",
+      "precision": "int8_qdq",
+      "imgsz": 224,
+      "source_weights": "effnetv2s_compliance_v1.pt",
+      "baked_normalization": true,
+      "baked_softmax": true,
+      "quantization": {
+        "format": "QDQ",
+        "activation_type": "QUInt8",
+        "weight_type": "QInt8",
+        "per_channel": true,
+        "calibration_method": "MinMax(CalibMovingAverage=0.05)",
+        "calibration_splits": [
+          "train",
+          "val"
+        ],
+        "calibration_samples": 200,
+        "excluded_sensitive_nodes": [
+          "/Sub",
+          "/Div",
+          "/Softmax",
+          "/backbone/classifier/Gemm"
+        ]
+      }
+    }
+  }
+}

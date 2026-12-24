@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Phase 0 — Browser ONNX Benchmark & Parity Harness</title>
+  <style>
+    :root {
+      --primary: #0066cc;
+      --ink: #1d1d1f;
+      --muted: #6e6e73;
+      --canvas: #ffffff;
+      --parchment: #f5f5f7;
+      --hairline: #e0e0e0;
+      --dark: #272729;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "SF Pro Text", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--parchment);
+      color: var(--ink);
+      line-height: 1.45;
+      padding: 24px;
+    }
+    .wrap { max-width: 1180px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
+    .card {
+      background: var(--canvas);
+      border: 1px solid var(--hairline);
+      border-radius: 14px;
+      padding: 20px 24px;
+    }
+    h1 { margin: 0 0 6px; font-size: 26px; letter-spacing: -0.3px; }
+    h2 { margin: 0 0 12px; font-size: 18px; letter-spacing: -0.2px; }
+    p.sub { margin: 0; color: var(--muted); font-size: 14px; }
+    .env-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .env-item {
+      background: var(--parchment);
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 13px;
+    }
+    .env-item strong { display: block; font-size: 15px; margin-top: 2px; }
+    .ok { color: var(--primary); }
+    .bad { color: #b00020; }
+    .controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    button {
+      border: 0;
+      border-radius: 9999px;
+      padding: 10px 20px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.12s ease, opacity 0.15s ease;
+    }
+    button:active:not(:disabled) { transform: scale(0.95); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-secondary { background: var(--canvas); color: var(--primary); border: 1px solid var(--primary); }
+    .btn-dark { background: var(--ink); color: #fff; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+    th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--hairline); }
+    th { background: var(--parchment); font-weight: 600; }
+    .pill {
+      display: inline-block;
+      padding: 2px 9px;
+      border-radius: 9999px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .pill-pass { background: #e6f0ff; color: var(--primary); }
+    .pill-fail { background: #fde8ec; color: #b00020; }
+    .pill-warn { background: #fff4e0; color: #8a5300; }
+    pre.log {
+      background: var(--dark);
+      color: #f0f0f5;
+      padding: 14px;
+      border-radius: 10px;
+      max-height: 260px;
+      overflow: auto;
+      font-size: 12px;
+      margin: 0;
+    }
+    .status-line { font-size: 14px; font-weight: 600; color: var(--primary); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <section class="card">
+      <h1>Phase 0 — ONNX Runtime Web Benchmark &amp; Parity Harness</h1>
+      <p class="sub">
+        100% lokal (ZERO CDN) · Memvalidasi YOLOv12 (<code>A2C2f</code>) &amp; EfficientNetV2-S (FP32/FP16/INT8)
+        pada <strong>WebGPU</strong> vs <strong>WASM SIMD Multi-Thread</strong> dengan sampel nyata.
+      </p>
+      <div class="env-grid" id="env-grid"></div>
+    </section>
+
+    <section class="card">
+      <div class="controls">
+        <button id="btn-run-all" class="btn-primary">Jalankan Semua (WebGPU + WASM)</button>
+        <button id="btn-run-webgpu" class="btn-secondary">WebGPU Saja</button>
+        <button id="btn-run-wasm" class="btn-secondary">WASM Multi-Thread Saja</button>
+        <button id="btn-save-server" class="btn-dark" disabled>Simpan Laporan ke outputs/reports/</button>
+        <button id="btn-download-json" class="btn-secondary" disabled>Unduh JSON</button>
+      </div>
+      <p class="status-line" id="status-line" style="margin: 12px 0 0;">Menunggu inisialisasi...</p>
+    </section>
+
+    <section class="card">
+      <h2>Hasil Benchmark &amp; Parity Browser Nyata</h2>
+      <div style="overflow-x: auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Model</th>
+              <th>Backend</th>
+              <th>Size</th>
+              <th>I/O</th>
+              <th>Mean (ms)</th>
+              <th>P95 (ms)</th>
+              <th>FPS</th>
+              <th>Parity vs Python ORT</th>
+              <th>NaN/Err</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="results-tbody">
+            <tr><td colspan="10" style="color: var(--muted);">Belum ada hasil benchmark.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Log Eksekusi &amp; Deteksi Fallback / Partitioning</h2>
+      <pre class="log" id="log-box"></pre>
+    </section>
+  </div>
+
+  <script type="module" src="/bench.mjs"></script>
+</body>
+</html>

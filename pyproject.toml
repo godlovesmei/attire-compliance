@@ -40,6 +40,12 @@ dev = [
     "pytest>=8.3.0",
     "ruff>=0.8.0",
 ]
+export = [
+    "onnx>=1.16.0",
+    "onnxslim>=0.1.40",
+    "onnxruntime>=1.19.0",
+    "onnxconverter-common>=1.14.0",
+]
 
 [project.scripts]
 attire = "attire_compliance.cli:app"

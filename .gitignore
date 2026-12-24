@@ -33,6 +33,20 @@ build/
 !/models/classifier/
 /models/classifier/*
 !/models/classifier/effnetv2s_compliance_v1.pt
+!/models/onnx/
+/models/onnx/*
+!/models/onnx/manifest.json
+
+# Browser benchmark harness generated/vendor files
+/tools/browser_bench/node_modules/
+/tools/browser_bench/samples/
+
+# SvelteKit web app dependencies, build artifacts & local runtime assets
+/web/node_modules/
+/web/.svelte-kit/
+/web/build/
+/web/static/ort/
+/web/static/models/
 
 # Environment & IDE / OS
 .env
