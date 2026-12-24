@@ -1,0 +1,1301 @@
+{
+  "schema_version": "1.0.0",
+  "config": {
+    "classes": [
+      {
+        "id": 0,
+        "name": "pakaian_berkerah",
+        "display_name": "Pakaian Berkerah",
+        "role": "required_top"
+      },
+      {
+        "id": 1,
+        "name": "jas_almamater",
+        "display_name": "Jas Almamater",
+        "role": "required_top"
+      },
+      {
+        "id": 2,
+        "name": "kaos_oblong",
+        "display_name": "Kaos Oblong",
+        "role": "violation"
+      },
+      {
+        "id": 3,
+        "name": "bawahan_panjang",
+        "display_name": "Bawahan Panjang",
+        "role": "required_bottom"
+      },
+      {
+        "id": 4,
+        "name": "sepatu",
+        "display_name": "Sepatu",
+        "role": "required_foot"
+      },
+      {
+        "id": 5,
+        "name": "sandal",
+        "display_name": "Sandal",
+        "role": "violation"
+      }
+    ],
+    "thresholds": {
+      "person_conf": 0.5,
+      "attribute_conf_default": 0.45,
+      "iou_nms": 0.5,
+      "association_min_ioa": 0.5,
+      "per_class": {
+        "pakaian_berkerah": 0.45,
+        "jas_almamater": 0.45,
+        "kaos_oblong": 0.45,
+        "bawahan_panjang": 0.45,
+        "sepatu": 0.4,
+        "sandal": 0.4
+      }
+    },
+    "fusion": {
+      "mode": "fusion",
+      "classifier_veto_threshold": 0.8,
+      "almamater_overrides_tshirt": true,
+      "smoothing_window": 15,
+      "bottom_edge_margin_px": 10,
+      "person_pad_ratio": 0.1
+    }
+  },
+  "geometry": [
+    {
+      "name": "partial_overlap",
+      "a": [
+        10.0,
+        20.0,
+        110.0,
+        120.0
+      ],
+      "b": [
+        60.0,
+        70.0,
+        160.0,
+        170.0
+      ],
+      "expected": {
+        "area_a": 10000.0,
+        "area_b": 10000.0,
+        "intersection": 2500.0,
+        "iou": 0.142857,
+        "ioa_a_in_b": 0.25
+      }
+    },
+    {
+      "name": "contained",
+      "a": [
+        40.0,
+        50.0,
+        80.0,
+        90.0
+      ],
+      "b": [
+        10.0,
+        10.0,
+        200.0,
+        200.0
+      ],
+      "expected": {
+        "area_a": 1600.0,
+        "area_b": 36100.0,
+        "intersection": 1600.0,
+        "iou": 0.044321,
+        "ioa_a_in_b": 1.0
+      }
+    },
+    {
+      "name": "disjoint",
+      "a": [
+        0.0,
+        0.0,
+        20.0,
+        20.0
+      ],
+      "b": [
+        30.0,
+        30.0,
+        50.0,
+        50.0
+      ],
+      "expected": {
+        "area_a": 400.0,
+        "area_b": 400.0,
+        "intersection": 0.0,
+        "iou": 0.0,
+        "ioa_a_in_b": 0.0
+      }
+    },
+    {
+      "name": "zero_area",
+      "a": [
+        10.0,
+        10.0,
+        10.0,
+        50.0
+      ],
+      "b": [
+        0.0,
+        0.0,
+        100.0,
+        100.0
+      ],
+      "expected": {
+        "area_a": 0.0,
+        "area_b": 10000.0,
+        "intersection": 0.0,
+        "iou": 0.0,
+        "ioa_a_in_b": 0.0
+      }
+    }
+  ],
+  "clip_bbox": [
+    {
+      "bbox": [
+        -10.0,
+        -5.0,
+        100.0,
+        200.0
+      ],
+      "img_w": 80,
+      "img_h": 150,
+      "min_px": 2.0,
+      "expected": [
+        0.0,
+        0.0,
+        80.0,
+        150.0
+      ]
+    },
+    {
+      "bbox": [
+        10.0,
+        10.0,
+        11.0,
+        50.0
+      ],
+      "img_w": 100,
+      "img_h": 100,
+      "min_px": 2.0,
+      "expected": null
+    },
+    {
+      "bbox": [
+        5.0,
+        15.0,
+        55.0,
+        95.0
+      ],
+      "img_w": 100,
+      "img_h": 100,
+      "min_px": 2.0,
+      "expected": [
+        5.0,
+        15.0,
+        55.0,
+        95.0
+      ]
+    }
+  ],
+  "nms": {
+    "iou_threshold": 0.5,
+    "input": [
+      {
+        "class_id": 0,
+        "class_name": "pakaian_berkerah",
+        "confidence": 0.9,
+        "bbox": [
+          10.0,
+          10.0,
+          110.0,
+          110.0
+        ]
+      },
+      {
+        "class_id": 0,
+        "class_name": "pakaian_berkerah",
+        "confidence": 0.75,
+        "bbox": [
+          14.0,
+          12.0,
+          112.0,
+          112.0
+        ]
+      },
+      {
+        "class_id": 1,
+        "class_name": "jas_almamater",
+        "confidence": 0.85,
+        "bbox": [
+          12.0,
+          11.0,
+          110.0,
+          110.0
+        ]
+      },
+      {
+        "class_id": 4,
+        "class_name": "sepatu",
+        "confidence": 0.62,
+        "bbox": [
+          30.0,
+          300.0,
+          80.0,
+          340.0
+        ]
+      },
+      {
+        "class_id": 4,
+        "class_name": "sepatu",
+        "confidence": 0.8,
+        "bbox": [
+          32.0,
+          302.0,
+          82.0,
+          342.0
+        ]
+      },
+      {
+        "class_id": 4,
+        "class_name": "sepatu",
+        "confidence": 0.55,
+        "bbox": [
+          120.0,
+          300.0,
+          170.0,
+          340.0
+        ]
+      }
+    ],
+    "expected": [
+      {
+        "class_id": 0,
+        "class_name": "pakaian_berkerah",
+        "confidence": 0.9,
+        "bbox": [
+          10.0,
+          10.0,
+          110.0,
+          110.0
+        ]
+      },
+      {
+        "class_id": 1,
+        "class_name": "jas_almamater",
+        "confidence": 0.85,
+        "bbox": [
+          12.0,
+          11.0,
+          110.0,
+          110.0
+        ]
+      },
+      {
+        "class_id": 4,
+        "class_name": "sepatu",
+        "confidence": 0.8,
+        "bbox": [
+          32.0,
+          302.0,
+          82.0,
+          342.0
+        ]
+      },
+      {
+        "class_id": 4,
+        "class_name": "sepatu",
+        "confidence": 0.55,
+        "bbox": [
+          120.0,
+          300.0,
+          170.0,
+          340.0
+        ]
+      }
+    ]
+  },
+  "yolo_decode": {
+    "dims": [
+      1,
+      10,
+      5
+    ],
+    "raw_flat": [
+      160.0,
+      163.0,
+      160.0,
+      100.0,
+      310.0,
+      160.0,
+      161.0,
+      260.0,
+      140.0,
+      275.0,
+      80.0,
+      80.0,
+      40.0,
+      60.0,
+      40.0,
+      120.0,
+      120.0,
+      20.0,
+      80.0,
+      30.0,
+      0.88,
+      0.65,
+      0.02,
+      0.01,
+      0.01,
+      0.05,
+      0.05,
+      0.01,
+      0.01,
+      0.01,
+      0.02,
+      0.02,
+      0.01,
+      0.43,
+      0.01,
+      0.01,
+      0.01,
+      0.05,
+      0.01,
+      0.01,
+      0.01,
+      0.01,
+      0.42,
+      0.01,
+      0.02,
+      0.01,
+      0.01,
+      0.05,
+      0.01,
+      0.51
+    ],
+    "img_w": 640,
+    "img_h": 480,
+    "scale": 0.5,
+    "pad_x": 0,
+    "pad_y": 40,
+    "conf_threshold": 0.45,
+    "iou_threshold": 0.5,
+    "per_class_thresholds": {
+      "0": 0.45,
+      "1": 0.45,
+      "2": 0.45,
+      "3": 0.45,
+      "4": 0.4,
+      "5": 0.4
+    },
+    "expected_finite": true,
+    "expected_boxes": [
+      {
+        "class_id": 0,
+        "confidence": 0.88,
+        "bbox": [
+          240.0,
+          120.0,
+          400.0,
+          360.0
+        ]
+      },
+      {
+        "class_id": 5,
+        "confidence": 0.51,
+        "bbox": [
+          580.0,
+          440.0,
+          640.0,
+          480.0
+        ]
+      },
+      {
+        "class_id": 4,
+        "confidence": 0.42,
+        "bbox": [
+          280.0,
+          420.0,
+          360.0,
+          460.0
+        ]
+      }
+    ]
+  },
+  "association": {
+    "min_ioa": 0.5,
+    "persons": [
+      {
+        "track_id": 1,
+        "bbox": [
+          50.0,
+          20.0,
+          250.0,
+          460.0
+        ],
+        "confidence": 0.95
+      },
+      {
+        "track_id": 2,
+        "bbox": [
+          320.0,
+          20.0,
+          520.0,
+          460.0
+        ],
+        "confidence": 0.93
+      }
+    ],
+    "detections": [
+      {
+        "class_id": 0,
+        "class_name": "pakaian_berkerah",
+        "confidence": 0.85,
+        "bbox": [
+          80.0,
+          100.0,
+          220.0,
+          240.0
+        ]
+      },
+      {
+        "class_id": 1,
+        "class_name": "jas_almamater",
+        "confidence": 0.9,
+        "bbox": [
+          340.0,
+          90.0,
+          500.0,
+          260.0
+        ]
+      },
+      {
+        "class_id": 3,
+        "class_name": "bawahan_panjang",
+        "confidence": 0.88,
+        "bbox": [
+          75.0,
+          240.0,
+          225.0,
+          420.0
+        ]
+      },
+      {
+        "class_id": 5,
+        "class_name": "sandal",
+        "confidence": 0.7,
+        "bbox": [
+          580.0,
+          400.0,
+          620.0,
+          450.0
+        ]
+      },
+      {
+        "class_id": 4,
+        "class_name": "sepatu",
+        "confidence": 0.77,
+        "bbox": [
+          235.0,
+          420.0,
+          295.0,
+          455.0
+        ]
+      }
+    ],
+    "expected_per_person": {
+      "1": [
+        "pakaian_berkerah",
+        "bawahan_panjang"
+      ],
+      "2": [
+        "jas_almamater"
+      ]
+    },
+    "expected_unassigned": [
+      "sandal",
+      "sepatu"
+    ],
+    "visibility_cases": [
+      {
+        "bbox": [
+          50.0,
+          20.0,
+          250.0,
+          450.0
+        ],
+        "frame_height": 480,
+        "margin_px": 10,
+        "expected": true
+      },
+      {
+        "bbox": [
+          50.0,
+          20.0,
+          250.0,
+          470.0
+        ],
+        "frame_height": 480,
+        "margin_px": 10,
+        "expected": false
+      },
+      {
+        "bbox": [
+          50.0,
+          20.0,
+          250.0,
+          475.0
+        ],
+        "frame_height": 480,
+        "margin_px": 10,
+        "expected": false
+      },
+      {
+        "bbox": [
+          50.0,
+          20.0,
+          250.0,
+          100.0
+        ],
+        "frame_height": 0,
+        "margin_px": 10,
+        "expected": false
+      }
+    ]
+  },
+  "rules": [
+    {
+      "name": "compliant_collared",
+      "classes": [
+        "pakaian_berkerah",
+        "bawahan_panjang",
+        "sepatu"
+      ],
+      "full_body_visible": true,
+      "almamater_overrides_tshirt": true,
+      "allow_incomplete": true,
+      "expected": {
+        "status": "SESUAI",
+        "reason": "Seluruh atribut wajib terpenuhi",
+        "active_violations": [],
+        "missing_required": [],
+        "top_ok": true,
+        "bottom_ok": true,
+        "foot_ok": true
+      }
+    },
+    {
+      "name": "compliant_almamater_only",
+      "classes": [
+        "jas_almamater",
+        "bawahan_panjang",
+        "sepatu"
+      ],
+      "full_body_visible": true,
+      "almamater_overrides_tshirt": true,
+      "allow_incomplete": true,
+      "expected": {
+        "status": "SESUAI",
+        "reason": "Seluruh atribut wajib terpenuhi",
+        "active_violations": [],
+        "missing_required": [],
+        "top_ok": true,
+        "bottom_ok": true,
+        "foot_ok": true
+      }
+    },
+    {
+      "name": "compliant_almamater_over_tshirt",
+      "classes": [
+        "jas_almamater",
+        "kaos_oblong",
+        "bawahan_panjang",
+        "sepatu"
+      ],
+      "full_body_visible": true,
+      "almamater_overrides_tshirt": true,
+      "allow_incomplete": true,
+      "expected": {
+        "status": "SESUAI",
+        "reason": "Seluruh atribut wajib terpenuhi",
+        "active_violations": [],
+        "missing_required": [],
+        "top_ok": true,
+        "bottom_ok": true,
+        "foot_ok": true
+      }
+    },
+    {
+      "name": "violation_tshirt_when_override_disabled",
+      "classes": [
+        "jas_almamater",
+        "kaos_oblong",
+        "bawahan_panjang",
+        "sepatu"
+      ],
+      "full_body_visible": true,
+      "almamater_overrides_tshirt": false,
+      "allow_incomplete": true,
+      "expected": {
+        "status": "TIDAK SESUAI",
+        "reason": "Terdeteksi pelanggaran: Kaos Oblong",
+        "active_violations": [
+          "kaos_oblong"
+        ],
+        "missing_required": [],
+        "top_ok": true,
+        "bottom_ok": true,
+        "foot_ok": true
+      }
+    },
+    {
+      "name": "violation_tshirt_no_almamater",
+      "classes": [
+        "kaos_oblong",
+        "bawahan_panjang",
+        "sepatu"
+      ],
+      "full_body_visible": true,
+      "almamater_overrides_tshirt": true,
+      "allow_incomplete": true,
+      "expected": {
+        "status": "TIDAK SESUAI",
+        "reason": "Terdeteksi pelanggaran: Kaos Oblong",
+        "active_violations": [
+          "kaos_oblong"
+        ],
+        "missing_required": [
+          "atasan formal (pakaian berkerah / jas almamater)"
+        ],
+        "top_ok": false,
+        "bottom_ok": true,
+        "foot_ok": true
+      }
+    },
+    {
+      "name": "violation_sandal_with_almamater_and_sepatu",
+      "classes": [
+        "jas_almamater",
+        "bawahan_panjang",
+        "sandal",
+        "sepatu"
+      ],
+      "full_body_visible": true,
+      "almamater_overrides_tshirt": true,
+      "allow_incomplete": true,
+      "expected": {
+        "status": "TIDAK SESUAI",
+        "reason": "Terdeteksi pelanggaran: Sandal",
+        "active_violations": [
+          "sandal"
+        ],
+        "missing_required": [],
+        "top_ok": true,
+        "bottom_ok": true,
+        "foot_ok": true
+      }
+    },
+    {
+      "name": "violation_both_sandal_and_tshirt",
+      "classes": [
+        "kaos_oblong",
+        "sandal",
+        "bawahan_panjang"
+      ],
+      "full_body_visible": true,
+      "almamater_overrides_tshirt": true,
+      "allow_incomplete": true,
+      "expected": {
+        "status": "TIDAK SESUAI",
+        "reason": "Terdeteksi pelanggaran: Sandal, Kaos Oblong",
+        "active_violations": [
+          "sandal",
+          "kaos_oblong"
+        ],
+        "missing_required": [
+          "atasan formal (pakaian berkerah / jas almamater)",
+          "sepatu"
+        ],
+        "top_ok": false,
+        "bottom_ok": true,
+        "foot_ok": false
+      }
+    },
+    {
+      "name": "belum_lengkap_body_clipped",
+      "classes": [
+        "pakaian_berkerah",
+        "bawahan_panjang"
+      ],
+      "full_body_visible": false,
+      "almamater_overrides_tshirt": true,
+      "allow_incomplete": true,
+      "expected": {
+        "status": "BELUM LENGKAP",
+        "reason": "Tubuh belum terlihat utuh (belum terdeteksi: sepatu)",
+        "active_violations": [],
+        "missing_required": [
+          "sepatu"
+        ],
+        "top_ok": true,
+        "bottom_ok": true,
+        "foot_ok": false
+      }
+    },
+    {
+      "name": "tidak_sesuai_body_clipped_allow_incomplete_false",
+      "classes": [
+        "pakaian_berkerah",
+        "bawahan_panjang"
+      ],
+      "full_body_visible": false,
+      "almamater_overrides_tshirt": true,
+      "allow_incomplete": false,
+      "expected": {
+        "status": "TIDAK SESUAI",
+        "reason": "Atribut wajib tidak terdeteksi: sepatu",
+        "active_violations": [],
+        "missing_required": [
+          "sepatu"
+        ],
+        "top_ok": true,
+        "bottom_ok": true,
+        "foot_ok": false
+      }
+    },
+    {
+      "name": "tidak_sesuai_missing_all_required",
+      "classes": [],
+      "full_body_visible": true,
+      "almamater_overrides_tshirt": true,
+      "allow_incomplete": true,
+      "expected": {
+        "status": "TIDAK SESUAI",
+        "reason": "Atribut wajib tidak terdeteksi: atasan formal (pakaian berkerah / jas almamater), bawahan panjang, sepatu",
+        "active_violations": [],
+        "missing_required": [
+          "atasan formal (pakaian berkerah / jas almamater)",
+          "bawahan panjang",
+          "sepatu"
+        ],
+        "top_ok": false,
+        "bottom_ok": false,
+        "foot_ok": false
+      }
+    },
+    {
+      "name": "violation_overrides_body_clipped",
+      "classes": [
+        "kaos_oblong"
+      ],
+      "full_body_visible": false,
+      "almamater_overrides_tshirt": true,
+      "allow_incomplete": true,
+      "expected": {
+        "status": "TIDAK SESUAI",
+        "reason": "Terdeteksi pelanggaran: Kaos Oblong",
+        "active_violations": [
+          "kaos_oblong"
+        ],
+        "missing_required": [
+          "atasan formal (pakaian berkerah / jas almamater)",
+          "bawahan panjang",
+          "sepatu"
+        ],
+        "top_ok": false,
+        "bottom_ok": false,
+        "foot_ok": false
+      }
+    }
+  ],
+  "fusion": [
+    {
+      "name": "fusion_accepts_compliant",
+      "classes": [
+        "pakaian_berkerah",
+        "bawahan_panjang",
+        "sepatu"
+      ],
+      "prob_sesuai": 0.92,
+      "mode": "fusion",
+      "classifier_veto_threshold": 0.8,
+      "full_body_visible": true,
+      "allow_incomplete": true,
+      "expected": {
+        "status": "SESUAI",
+        "reason": "Sesuai etika berpakaian (YOLOv12 + EfficientNetV2)",
+        "mode": "fusion",
+        "rule_status": "SESUAI",
+        "prob_sesuai": 0.92,
+        "prob_tidak_sesuai": 0.08,
+        "active_violations": [],
+        "missing_required": []
+      }
+    },
+    {
+      "name": "fusion_vetoes_exact_boundary_020",
+      "classes": [
+        "pakaian_berkerah",
+        "bawahan_panjang",
+        "sepatu"
+      ],
+      "prob_sesuai": 0.2,
+      "mode": "fusion",
+      "classifier_veto_threshold": 0.8,
+      "full_body_visible": true,
+      "allow_incomplete": true,
+      "expected": {
+        "status": "TIDAK SESUAI",
+        "reason": "Ditolak klasifikasi visual EfficientNetV2 (p_tidak = 80.0%)",
+        "mode": "fusion",
+        "rule_status": "SESUAI",
+        "prob_sesuai": 0.2,
+        "prob_tidak_sesuai": 0.8,
+        "active_violations": [],
+        "missing_required": []
+      }
+    },
+    {
+      "name": "fusion_vetoes_strong_rejection",
+      "classes": [
+        "pakaian_berkerah",
+        "bawahan_panjang",
+        "sepatu"
+      ],
+      "prob_sesuai": 0.15,
+      "mode": "fusion",
+      "classifier_veto_threshold": 0.8,
+      "full_body_visible": true,
+      "allow_incomplete": true,
+      "expected": {
+        "status": "TIDAK SESUAI",
+        "reason": "Ditolak klasifikasi visual EfficientNetV2 (p_tidak = 85.0%)",
+        "mode": "fusion",
+        "rule_status": "SESUAI",
+        "prob_sesuai": 0.15,
+        "prob_tidak_sesuai": 0.85,
+        "active_violations": [],
+        "missing_required": []
+      }
+    },
+    {
+      "name": "fusion_hard_violation_overrides_high_prob",
+      "classes": [
+        "pakaian_berkerah",
+        "bawahan_panjang",
+        "sandal"
+      ],
+      "prob_sesuai": 0.99,
+      "mode": "fusion",
+      "classifier_veto_threshold": 0.8,
+      "full_body_visible": true,
+      "allow_incomplete": true,
+      "expected": {
+        "status": "TIDAK SESUAI",
+        "reason": "Terdeteksi pelanggaran: Sandal",
+        "mode": "fusion",
+        "rule_status": "TIDAK SESUAI",
+        "prob_sesuai": 0.99,
+        "prob_tidak_sesuai": 0.01,
+        "active_violations": [
+          "sandal"
+        ],
+        "missing_required": [
+          "sepatu"
+        ]
+      }
+    },
+    {
+      "name": "fusion_fallback_classifier_none",
+      "classes": [
+        "jas_almamater",
+        "bawahan_panjang",
+        "sepatu"
+      ],
+      "prob_sesuai": null,
+      "mode": "fusion",
+      "classifier_veto_threshold": 0.8,
+      "full_body_visible": true,
+      "allow_incomplete": true,
+      "expected": {
+        "status": "SESUAI",
+        "reason": "Seluruh atribut wajib terpenuhi",
+        "mode": "fusion",
+        "rule_status": "SESUAI",
+        "prob_sesuai": null,
+        "prob_tidak_sesuai": null,
+        "active_violations": [],
+        "missing_required": []
+      }
+    },
+    {
+      "name": "fusion_missing_required_passes_rule_status",
+      "classes": [
+        "pakaian_berkerah",
+        "bawahan_panjang"
+      ],
+      "prob_sesuai": 0.95,
+      "mode": "fusion",
+      "classifier_veto_threshold": 0.8,
+      "full_body_visible": false,
+      "allow_incomplete": true,
+      "expected": {
+        "status": "BELUM LENGKAP",
+        "reason": "Tubuh belum terlihat utuh (belum terdeteksi: sepatu)",
+        "mode": "fusion",
+        "rule_status": "BELUM LENGKAP",
+        "prob_sesuai": 0.95,
+        "prob_tidak_sesuai": 0.05,
+        "active_violations": [],
+        "missing_required": [
+          "sepatu"
+        ]
+      }
+    },
+    {
+      "name": "rule_only_ignores_low_prob",
+      "classes": [
+        "pakaian_berkerah",
+        "bawahan_panjang",
+        "sepatu"
+      ],
+      "prob_sesuai": 0.05,
+      "mode": "rule_only",
+      "classifier_veto_threshold": 0.8,
+      "full_body_visible": true,
+      "allow_incomplete": true,
+      "expected": {
+        "status": "SESUAI",
+        "reason": "Seluruh atribut wajib terpenuhi",
+        "mode": "rule_only",
+        "rule_status": "SESUAI",
+        "prob_sesuai": 0.05,
+        "prob_tidak_sesuai": 0.95,
+        "active_violations": [],
+        "missing_required": []
+      }
+    },
+    {
+      "name": "classifier_only_accepts_at_050",
+      "classes": [
+        "kaos_oblong"
+      ],
+      "prob_sesuai": 0.5,
+      "mode": "classifier_only",
+      "classifier_veto_threshold": 0.8,
+      "full_body_visible": true,
+      "allow_incomplete": true,
+      "expected": {
+        "status": "SESUAI",
+        "reason": "Klasifikasi visual EfficientNetV2: Sesuai (50.0%)",
+        "mode": "classifier_only",
+        "rule_status": "TIDAK SESUAI",
+        "prob_sesuai": 0.5,
+        "prob_tidak_sesuai": 0.5,
+        "active_violations": [
+          "kaos_oblong"
+        ],
+        "missing_required": [
+          "atasan formal (pakaian berkerah / jas almamater)",
+          "bawahan panjang",
+          "sepatu"
+        ]
+      }
+    },
+    {
+      "name": "classifier_only_rejects_below_050",
+      "classes": [
+        "pakaian_berkerah",
+        "bawahan_panjang",
+        "sepatu"
+      ],
+      "prob_sesuai": 0.2,
+      "mode": "classifier_only",
+      "classifier_veto_threshold": 0.8,
+      "full_body_visible": true,
+      "allow_incomplete": true,
+      "expected": {
+        "status": "TIDAK SESUAI",
+        "reason": "Klasifikasi visual EfficientNetV2: Tidak Sesuai (80.0%)",
+        "mode": "classifier_only",
+        "rule_status": "SESUAI",
+        "prob_sesuai": 0.2,
+        "prob_tidak_sesuai": 0.8,
+        "active_violations": [],
+        "missing_required": []
+      }
+    },
+    {
+      "name": "classifier_only_incomplete_when_clipped",
+      "classes": [
+        "pakaian_berkerah",
+        "bawahan_panjang",
+        "sepatu"
+      ],
+      "prob_sesuai": 0.9,
+      "mode": "classifier_only",
+      "classifier_veto_threshold": 0.8,
+      "full_body_visible": false,
+      "allow_incomplete": true,
+      "expected": {
+        "status": "BELUM LENGKAP",
+        "reason": "Tubuh belum terlihat utuh untuk klasifikasi visual",
+        "mode": "classifier_only",
+        "rule_status": "SESUAI",
+        "prob_sesuai": 0.9,
+        "prob_tidak_sesuai": 0.1,
+        "active_violations": [],
+        "missing_required": []
+      }
+    },
+    {
+      "name": "classifier_only_fallback_when_prob_none",
+      "classes": [
+        "pakaian_berkerah",
+        "bawahan_panjang",
+        "sepatu"
+      ],
+      "prob_sesuai": null,
+      "mode": "classifier_only",
+      "classifier_veto_threshold": 0.8,
+      "full_body_visible": true,
+      "allow_incomplete": true,
+      "expected": {
+        "status": "SESUAI",
+        "reason": "Classifier belum tersedia; fallback ke rule engine",
+        "mode": "classifier_only",
+        "rule_status": "SESUAI",
+        "prob_sesuai": null,
+        "prob_tidak_sesuai": null,
+        "active_violations": [],
+        "missing_required": []
+      }
+    }
+  ],
+  "smoothing": [
+    {
+      "name": "glitch_suppression_and_tie_breakers",
+      "window_size": 4,
+      "max_stale_frames": 5,
+      "steps": [
+        {
+          "updates": [
+            [
+              1,
+              "SESUAI"
+            ]
+          ]
+        },
+        {
+          "updates": [
+            [
+              1,
+              "SESUAI"
+            ]
+          ]
+        },
+        {
+          "updates": [
+            [
+              1,
+              "TIDAK SESUAI"
+            ]
+          ]
+        },
+        {
+          "updates": [
+            [
+              1,
+              "TIDAK SESUAI"
+            ]
+          ]
+        },
+        {
+          "updates": [
+            [
+              1,
+              "BELUM LENGKAP"
+            ]
+          ]
+        },
+        {
+          "updates": [
+            [
+              1,
+              "SESUAI"
+            ]
+          ]
+        },
+        {
+          "updates": [
+            [
+              1,
+              "BELUM LENGKAP"
+            ]
+          ]
+        },
+        {
+          "updates": [
+            [
+              1,
+              "SESUAI"
+            ]
+          ]
+        }
+      ],
+      "expected_steps": [
+        [
+          [
+            1,
+            "SESUAI"
+          ]
+        ],
+        [
+          [
+            1,
+            "SESUAI"
+          ]
+        ],
+        [
+          [
+            1,
+            "SESUAI"
+          ]
+        ],
+        [
+          [
+            1,
+            "TIDAK SESUAI"
+          ]
+        ],
+        [
+          [
+            1,
+            "TIDAK SESUAI"
+          ]
+        ],
+        [
+          [
+            1,
+            "TIDAK SESUAI"
+          ]
+        ],
+        [
+          [
+            1,
+            "BELUM LENGKAP"
+          ]
+        ],
+        [
+          [
+            1,
+            "SESUAI"
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "tie_without_latest_and_stale_eviction",
+      "window_size": 5,
+      "max_stale_frames": 3,
+      "steps": [
+        {
+          "updates": [
+            [
+              1,
+              "SESUAI"
+            ],
+            [
+              2,
+              "TIDAK SESUAI"
+            ]
+          ]
+        },
+        {
+          "updates": [
+            [
+              1,
+              "SESUAI"
+            ]
+          ]
+        },
+        {
+          "updates": [
+            [
+              1,
+              "TIDAK SESUAI"
+            ]
+          ]
+        },
+        {
+          "updates": [
+            [
+              1,
+              "TIDAK SESUAI"
+            ]
+          ]
+        },
+        {
+          "updates": [
+            [
+              1,
+              "BELUM LENGKAP"
+            ]
+          ]
+        },
+        {
+          "updates": [
+            [
+              2,
+              "SESUAI"
+            ]
+          ]
+        }
+      ],
+      "expected_steps": [
+        [
+          [
+            1,
+            "SESUAI"
+          ],
+          [
+            2,
+            "TIDAK SESUAI"
+          ]
+        ],
+        [
+          [
+            1,
+            "SESUAI"
+          ]
+        ],
+        [
+          [
+            1,
+            "SESUAI"
+          ]
+        ],
+        [
+          [
+            1,
+            "TIDAK SESUAI"
+          ]
+        ],
+        [
+          [
+            1,
+            "TIDAK SESUAI"
+          ]
+        ],
+        [
+          [
+            2,
+            "SESUAI"
+          ]
+        ]
+      ]
+    }
+  ]
+}
