@@ -1,0 +1,190 @@
+/* Base Typography, Button Grammars, & Utility Cards — strict DESIGN.md */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  font-family: var(--font-text);
+  font-size: 17px;
+  font-weight: 400;
+  line-height: 1.44;
+  letter-spacing: -0.374px;
+  color: var(--color-body);
+  background-color: var(--color-canvas-parchment);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Global keyboard focus ring (Focus Blue #0071e3) */
+button:focus-visible,
+a:focus-visible,
+select:focus-visible,
+input:focus-visible {
+  outline: 2px solid var(--color-primary-focus);
+  outline-offset: 2px;
+}
+
+/* Buttons — weight ladder 300 / 400 / 600 / 700 (no 500) + scale(0.95) press state */
+.btn-primary,
+.btn-secondary-pill,
+.btn-dark-utility,
+.btn-pearl-capsule,
+.btn-icon-circular {
+  font-family: var(--font-text);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-xs);
+  white-space: nowrap;
+  text-decoration: none;
+  transition: transform 0.12s ease, opacity 0.15s ease, background-color 0.15s ease;
+}
+
+.btn-primary:active:not(:disabled),
+.btn-secondary-pill:active:not(:disabled),
+.btn-dark-utility:active:not(:disabled),
+.btn-pearl-capsule:active:not(:disabled),
+.btn-icon-circular:active:not(:disabled) {
+  transform: scale(0.95);
+}
+
+button:disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
+}
+
+.btn-primary {
+  background-color: var(--color-primary);
+  color: var(--color-on-primary);
+  border: 1px solid var(--color-primary);
+  border-radius: var(--rounded-pill);
+  padding: 11px 22px;
+  font-size: 17px;
+  font-weight: 400;
+  line-height: 1.2;
+  letter-spacing: -0.374px;
+}
+
+.btn-secondary-pill {
+  background-color: var(--color-canvas);
+  color: var(--color-primary);
+  border: 1px solid var(--color-primary);
+  border-radius: var(--rounded-pill);
+  padding: 11px 22px;
+  font-size: 17px;
+  font-weight: 400;
+  line-height: 1.2;
+  letter-spacing: -0.374px;
+}
+
+.btn-pearl-capsule {
+  background-color: var(--color-surface-pearl);
+  color: var(--color-ink-muted-80);
+  border: 3px solid var(--color-divider-soft);
+  border-radius: var(--rounded-md);
+  padding: 8px 14px;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.29;
+  letter-spacing: -0.224px;
+}
+
+.btn-dark-utility {
+  background-color: var(--color-ink);
+  color: var(--color-on-dark);
+  border: 1px solid var(--border-on-dark);
+  border-radius: var(--rounded-sm);
+  padding: 8px 15px;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.29;
+  letter-spacing: -0.224px;
+  min-height: 38px;
+}
+
+.btn-compact {
+  padding: 7px 16px;
+  font-size: 14px;
+  line-height: 1.29;
+  letter-spacing: -0.224px;
+  min-height: 36px;
+}
+
+.btn-icon-circular {
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: var(--rounded-full);
+  background-color: var(--color-surface-chip-translucent);
+  color: var(--color-ink);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+/* Store Utility Card (#ffffff, 1px hairline #e0e0e0, 18px radius, ZERO shadow) */
+.utility-card {
+  background-color: var(--color-canvas);
+  color: var(--color-ink);
+  border: 1px solid var(--color-hairline);
+  border-radius: var(--rounded-lg);
+  padding: var(--space-lg);
+}
+
+.meta-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 11px;
+  border-radius: var(--rounded-pill);
+  background-color: var(--color-canvas-parchment);
+  color: var(--color-ink-muted-80);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.12px;
+  white-space: nowrap;
+}
+
+.meta-pill.accent {
+  background-color: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.meta-pill.dark {
+  background-color: var(--color-ink);
+  color: var(--color-on-dark);
+}
+
+/* Frosted Toast (no box-shadow) */
+.toast-banner {
+  position: fixed;
+  right: var(--space-lg);
+  bottom: var(--space-lg);
+  z-index: 80;
+  max-width: 420px;
+  background-color: var(--surface-frosted);
+  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  color: var(--color-ink);
+  border: 1px solid var(--border-frosted);
+  border-radius: var(--rounded-lg);
+  padding: 12px 18px;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.43;
+  letter-spacing: -0.224px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-sm);
+}
