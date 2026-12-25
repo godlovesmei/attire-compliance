@@ -140,14 +140,22 @@ export async function fetchModelBytesWithCache(
     }
   }
 
-  // 2. Fetch dengan mode CORS + streaming progress
-  const response = await fetch(url, { mode: 'cors' });
+  // 2. Fetch dengan CORS + credentials: 'omit' agar aman melewati redirect CDN (mis. Hugging Face Hub) di bawah COEP
+  const response = await fetch(url, {
+    mode: 'cors',
+    credentials: 'omit',
+    redirect: 'follow',
+  });
   if (!response.ok) {
     throw new Error(`Gagal mengunduh model ${assignment.file} dari ${url} (HTTP ${response.status})`);
   }
 
   const contentLengthHeader = response.headers.get('content-length');
-  const totalBytes = contentLengthHeader ? Number(contentLengthHeader) || estTotal : estTotal;
+  const parsedContentLength = contentLengthHeader ? Number(contentLengthHeader) : 0;
+  const totalBytes =
+    Number.isFinite(parsedContentLength) && parsedContentLength > 0
+      ? parsedContentLength
+      : estTotal;
 
   let bytes: Uint8Array;
   if (response.body) {

@@ -1,0 +1,15 @@
+# Abaikan dependensi, cache build, & aset biner lokal saat deploy CLI.
+# Model .onnx di-host secara eksternal (Hugging Face Hub via PUBLIC_MODEL_BASE_URL),
+# sedangkan aset ORT Web (static/ort/) dibuat otomatis di server Vercel saat `bun install` & `bun run build`.
+node_modules
+.svelte-kit
+build
+static/ort
+static/models
+.vercel
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+Thumbs.db

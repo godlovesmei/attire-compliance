@@ -7,7 +7,57 @@ Sistem deteksi etika berpakaian mahasiswa secara real-time berbasis **YOLOv12** 
 
 ---
 
-## Quickstart (Langsung Siap Pakai)
+## Quickstart — Aplikasi Web Browser (`web/`, SvelteKit + ONNX WebGPU/WASM)
+
+Versi web statis di direktori `web/` menjalankan inferensi **YOLOv12 + EfficientNetV2-S** 100% langsung di browser pengguna (WebGPU FP16 / WASM multi-thread) menggunakan **5 berkas `.onnx` terkunci** (~90,64 MB), lengkap dengan Dashboard statistik, Live Monitoring (Kamera / Foto / Video), Riwayat Deteksi (IndexedDB), dan Cache API.
+
+### Menjalankan Secara Lokal (Bun)
+
+Kebutuhan: [Bun](https://bun.sh/) (v1.2+ / v1.5+), Node.js (untuk skrip sinkronisasi aset), dan `uv` (sekali saja untuk mengekspor berkas `.onnx`).
+
+```powershell
+# 1. Ekspor 5 berkas ONNX terkunci dari bobot PyTorch ke models/onnx/ (sekali saja)
+uv run attire export onnx
+
+# 2. Install dependensi web (postinstall otomatis menyalin aset ORT Web lokal ke web/static/ort/)
+bun install --cwd web
+
+# 3. Jalankan dev server lokal (COOP/COEP aktif otomatis untuk WASM multi-thread)
+bun run --cwd web dev
+
+# Atau bangun & uji hasil build produksi secara lokal
+bun run --cwd web build
+bun run --cwd web preview
+```
+
+Perintah verifikasi kualitas `web/`:
+
+```powershell
+bun run --cwd web check      # svelte-check (0 errors, 0 warnings)
+bun run --cwd web typecheck  # tsc --noEmit (strict)
+bun run --cwd web test       # Vitest (parity CV, preprocessing, Dexie DB)
+bun run --cwd web build      # Static build -> web/build/
+```
+
+### Deploy ke Vercel Hobby (GitHub Auto-Deploy + Hugging Face Hub)
+
+Bobot `.onnx` (~90,64 MB) di-host secara terpisah di **Hugging Face Hub** (`https://huggingface.co/godlovesmei/attire-compliance-onnx/resolve/main`) dan tetap di-`.gitignore` agar repositori Git tetap ringan, upload Vercel di bawah 1 MB, serta menghemat kuota bandwidth Vercel Hobby.
+
+1. Buka **Vercel Dashboard → Add New Project → Import Git Repository** (`godlovesmei/attire-compliance`).
+2. Pada pengaturan proyek, setel **Root Directory** ke `web`.
+3. Tambahkan **Environment Variable** (untuk *Production* dan *Preview*):
+   ```dotenv
+   PUBLIC_MODEL_BASE_URL=https://huggingface.co/godlovesmei/attire-compliance-onnx/resolve/main
+   ```
+4. Klik **Deploy** — selanjutnya setiap `git push` ke `main` otomatis ter-deploy lewat GitHub integration.
+
+- `web/vercel.json` sudah mengatur `framework: null`, `installCommand: "bun install"`, `buildCommand: "bun run build"`, `outputDirectory: "build"`, header `Cross-Origin-Opener-Policy: same-origin` & `Cross-Origin-Embedder-Policy: require-corp` (`crossOriginIsolated === true`), `Cache-Control: immutable` untuk `/ort/*` dan `/_app/immutable/*`, serta SPA fallback rewrite untuk `/dashboard`, `/monitoring`, dan `/tentang`.
+- Aset runtime `onnxruntime-web` (`/ort/`) dibuat otomatis di server build Vercel melalui `postinstall` (`node scripts/copy-ort-assets.mjs`), sedangkan bobot `.onnx` diunduh browser langsung dari Hugging Face Hub (`mode: 'cors'`, `credentials: 'omit'`) lalu disimpan ke **Cache API** sehingga kunjungan berikutnya 0 MB transfer jaringan.
+- Untuk pengembangan lokal 100% offline tanpa internet, kosongkan `PUBLIC_MODEL_BASE_URL` atau setel `PUBLIC_MODEL_BASE_URL=/models` setelah menjalankan `uv run attire export onnx`.
+
+---
+
+## Quickstart — Demo Python Lokal (`uv run attire serve`)
 
 Seluruh bobot model terlatih (`yolo12n.pt`, `yolo12n_attire_v1.pt`, dan `effnetv2s_compliance_v1.pt`) sudah disertakan di folder `models/`.
 
@@ -143,6 +193,12 @@ attire-compliance/
 │   ├── app/                  # FastAPI, WebSocket, & UI web single-page offline
 │   └── cli.py                # Antarmuka CLI `attire`
 ├── tests/                    # Automated unit & integration tests (`uv run pytest`)
+├── web/                      # Aplikasi web SvelteKit 5 + ONNX WebGPU/WASM (deploy Vercel)
+│   ├── scripts/              # Sinkronisasi aset ORT Web lokal & 5 model ONNX terkunci
+│   ├── src/                  # Pipeline CV TS, Web Worker, Dexie DB, & halaman UI
+│   ├── vercel.json           # Header COOP/COEP, cache ORT, & SPA fallback rewrite
+│   ├── .vercelignore         # Mengecualikan node_modules, build, static/ort, & static/models
+│   └── .env.example          # Contoh PUBLIC_MODEL_BASE_URL (Hugging Face Hub)
 ├── pyproject.toml
 ├── uv.lock
 └── README.md

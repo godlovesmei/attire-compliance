@@ -67,15 +67,22 @@ function syncFilteredManifest() {
   return true;
 }
 
+const existingLocked = LOCKED_FILES.filter((fname) => existsSync(join(dstDir, fname)));
+
 if (!existsSync(srcDir)) {
-  if (isExternalUrl) {
+  if (existingLocked.length === LOCKED_FILES.length) {
+    console.log(
+      `[sync-models] ${existingLocked.length}/${LOCKED_FILES.length} model terkunci Gate 0 sudah tersedia di static/models/ ` +
+        '(mode direct deploy / pre-synced); sinkronisasi dilewati.'
+    );
+  } else if (isExternalUrl) {
     console.log(
       `[sync-models] PUBLIC_MODEL_BASE_URL eksternal aktif (${externalBaseUrl}); ` +
         'skip sinkronisasi model lokal.'
     );
   } else {
     console.warn(
-      `[sync-models] Folder ${srcDir} tidak ditemukan (fresh clone / CI). ` +
+      `[sync-models] Folder ${srcDir} tidak ditemukan (${existingLocked.length}/${LOCKED_FILES.length} model lokal tersedia). ` +
         'Jalankan `uv run attire export onnx` dari root proyek untuk ekspor model lokal, ' +
         'atau set env var PUBLIC_MODEL_BASE_URL (mis. Hugging Face Hub / R2).'
     );
