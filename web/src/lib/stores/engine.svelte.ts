@@ -258,8 +258,7 @@ class InferenceEngineStore {
         this.profile = msg.newProfile;
         this.adapterDesc = `Fallback WASM (${this.wasmThreads}T)`;
         this.fallbackNotice =
-          `WebGPU dialihkan otomatis ke WASM multi-thread (${msg.reason}). ` +
-          'Deteksi tetap berjalan stabil tanpa perlu muat ulang halaman.';
+          'Mode akselerasi disesuaikan otomatis agar deteksi tetap berjalan lancar di perangkat ini.';
         break;
       }
 

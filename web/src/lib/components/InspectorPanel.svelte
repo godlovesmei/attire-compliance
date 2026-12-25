@@ -1,10 +1,10 @@
 <script lang="ts">
-  import { AlertTriangle, Check, CheckCircle2, Clock, Minus, ShieldAlert, User } from 'lucide-svelte';
+  import { AlertTriangle, Check, CheckCircle2, Minus, ShieldAlert, User } from 'lucide-svelte';
 
-  import { ATTIRE_CLASSES, DEFAULT_FUSION_CONFIG } from '$lib/cv/config.js';
+  import { ATTIRE_CLASSES } from '$lib/cv/config.js';
   import type { AttributeClassName, ComplianceStatus } from '$lib/cv/types.js';
+  import { formatDisplayReason } from '$lib/utils/copy.js';
   import type { PersonFrameAnalysis, WorkerFrameResult } from '$lib/worker/protocol.js';
-  import { engineStore } from '$lib/stores/engine.svelte.js';
 
   interface Props {
     result: WorkerFrameResult | null;
@@ -25,7 +25,7 @@
     return persons[0] ?? null;
   });
 
-  // Item checklist 6 atribut YOLOv12 (precomputed untuk Svelte 5 tanpa {@const})
+  // Item checklist 6 atribut pakaian (precomputed untuk Svelte 5 tanpa {@const})
   let attributeItems = $derived.by(() => {
     const bestConf: Record<string, number> = {};
     if (activePerson) {
@@ -51,6 +51,8 @@
       };
     });
   });
+
+  let detectedAttrCount = $derived(attributeItems.filter((item) => item.isDetected).length);
 
   let probSesuaiPct = $derived(
     activePerson && activePerson.probSesuai !== null
@@ -81,17 +83,17 @@
   }
 </script>
 
-<aside class="inspector-stack" aria-label="Inspector Evaluasi Real-Time">
-  <!-- Card 1: Status Akhir & Pemilih Mahasiswa -->
+<aside class="inspector-stack" aria-label="Hasil Pemeriksaan">
+  <!-- Card 1: Status Kepatuhan & Pemilih Mahasiswa -->
   <section class="utility-card inspector-card">
     <div class="card-top">
-      <h2 class="card-heading">Evaluasi Kepatuhan</h2>
+      <h2 class="card-heading">Status Kepatuhan</h2>
       {#if persons.length > 0}
         <label class="track-select-wrap">
           <User size={13} strokeWidth={2} />
           <select
             class="track-select"
-            aria-label="Pilih mahasiswa yang diinspeksi"
+            aria-label="Pilih mahasiswa yang diperiksa"
             value={activePerson ? String(activePerson.trackId) : ''}
             onchange={handleTrackSelect}
           >
@@ -103,7 +105,7 @@
           </select>
         </label>
       {:else}
-        <span class="meta-pill">0 subjek</span>
+        <span class="meta-pill">Belum ada</span>
       {/if}
     </div>
 
@@ -124,31 +126,24 @@
 
         <div class="verdict-meta">
           <span class="verdict-chip">
-            {activePerson.fullBodyVisible ? 'Tubuh Utuh' : 'Terpotong Tepi Bawah'}
+            {activePerson.fullBodyVisible ? 'Tubuh terlihat utuh' : 'Bagian kaki terpotong'}
           </span>
-          {#if activePerson.predicted}
-            <span class="verdict-chip">Prediksi Tracker</span>
-          {/if}
         </div>
       </div>
 
-      <p class="reason-text">{activePerson.reason}</p>
+      <p class="reason-text">{formatDisplayReason(activePerson.reason)}</p>
     {:else}
       <div class="empty-verdict">
-        <strong>Menunggu Deteksi Subjek</strong>
-        <p>
-          Aktifkan webcam atau unggah gambar/video untuk melihat status evaluasi mahasiswa secara
-          real-time.
-        </p>
+        <strong>Belum ada hasil</strong>
+        <p>Aktifkan kamera atau unggah foto/video untuk mulai memeriksa.</p>
       </div>
     {/if}
   </section>
 
-  <!-- Card 2: Probabilitas EfficientNetV2-S -->
+  <!-- Card 2: Tingkat Keyakinan -->
   <section class="utility-card inspector-card">
     <div class="card-top">
-      <h2 class="card-heading">Probabilitas EfficientNetV2-S</h2>
-      <span class="meta-pill">Veto τ={DEFAULT_FUSION_CONFIG.classifierVetoThreshold.toFixed(2)}</span>
+      <h2 class="card-heading">Tingkat Keyakinan</h2>
     </div>
 
     {#if probSesuaiPct !== null && probTidakPct !== null}
@@ -174,16 +169,16 @@
         </div>
       </div>
     {:else}
-      <p class="muted-note">Belum ada skor probabilitas Stage 2 untuk subjek aktif.</p>
+      <p class="muted-note">Skor keyakinan akan tampil saat orang terdeteksi.</p>
     {/if}
   </section>
 
-  <!-- Card 3: Checklist 6 Atribut YOLOv12 (Grid 2x3) -->
+  <!-- Card 3: Checklist 6 Atribut Pakaian (Grid 2x3) -->
   <section class="utility-card inspector-card">
     <div class="card-top">
-      <h2 class="card-heading">6 Atribut YOLOv12</h2>
-      {#if result}
-        <span class="meta-pill">Conf ≥ {result.activeConf.toFixed(2)}</span>
+      <h2 class="card-heading">Atribut Pakaian</h2>
+      {#if activePerson}
+        <span class="meta-pill">{detectedAttrCount}/6 terdeteksi</span>
       {/if}
     </div>
 
@@ -227,52 +222,6 @@
         </div>
       {/each}
     </div>
-  </section>
-
-  <!-- Card 4: Breakdown Timing per Stage -->
-  <section class="utility-card inspector-card">
-    <div class="card-top">
-      <h2 class="card-heading">
-        <Clock size={15} strokeWidth={2} />
-        <span>Latensi Pipeline</span>
-      </h2>
-      {#if result}
-        <span class="meta-pill accent">{result.timing.totalMs.toFixed(0)} ms</span>
-      {/if}
-    </div>
-
-    {#if result}
-      <div class="timing-grid">
-        <div class="timing-cell">
-          <span class="timing-label">Person (S0)</span>
-          <strong class="timing-val mono">{result.timing.personMs.toFixed(1)} ms</strong>
-        </div>
-        <div class="timing-cell">
-          <span class="timing-label">Atribut (S1)</span>
-          <strong class="timing-val mono">{result.timing.attributeMs.toFixed(1)} ms</strong>
-        </div>
-        <div class="timing-cell">
-          <span class="timing-label">EffNet (S2)</span>
-          <strong class="timing-val mono">{result.timing.classifierMs.toFixed(1)} ms</strong>
-        </div>
-        <div class="timing-cell">
-          <span class="timing-label">Fusion (S3)</span>
-          <strong class="timing-val mono">{result.timing.fusionMs.toFixed(2)} ms</strong>
-        </div>
-      </div>
-
-      <div class="timing-footer">
-        <span>{result.timing.stage0Skipped ? 'S0 Skip (Tracker)' : 'S0 Aktif'}</span>
-        <span>·</span>
-        <span>S1: {result.timing.stage1CropsRun} crop</span>
-        <span>·</span>
-        <span>S2: {result.timing.stage2CropsRun} crop</span>
-        <span>·</span>
-        <span>Drop: {engineStore.droppedFrames}</span>
-      </div>
-    {:else}
-      <p class="muted-note">Person · Atribut · EffNet · Fusion akan muncul saat deteksi berjalan.</p>
-    {/if}
   </section>
 </aside>
 
@@ -571,43 +520,6 @@
 
   .attr-bar-fill.violation {
     background-color: var(--color-on-dark);
-  }
-
-  /* Timing */
-  .timing-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
-  }
-
-  .timing-cell {
-    padding: 8px 10px;
-    border-radius: var(--rounded-sm);
-    background-color: var(--color-canvas-parchment);
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-  }
-
-  .timing-label {
-    font-size: 11px;
-    color: var(--color-ink-muted-48);
-  }
-
-  .timing-val {
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--color-ink);
-  }
-
-  .timing-footer {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    flex-wrap: wrap;
-    font-size: 11px;
-    color: var(--color-ink-muted-48);
-    font-variant-numeric: tabular-nums;
   }
 
   .muted-note {

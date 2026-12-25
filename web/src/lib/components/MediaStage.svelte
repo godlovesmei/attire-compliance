@@ -214,7 +214,10 @@
         const textW = ctx.measureText(label).width;
         const tagW = textW + 10;
         const tagH = 18;
-        const tagX = Math.max(contain.offsetX, Math.min(ax1, contain.offsetX + contain.renderWidth - tagW));
+        const tagX = Math.max(
+          contain.offsetX,
+          Math.min(ax1, contain.offsetX + contain.renderWidth - tagW)
+        );
         const tagY = Math.max(contain.offsetY, ay1 - tagH - 2);
 
         ctx.fillStyle = isViolation ? 'rgba(215, 0, 21, 0.88)' : 'rgba(29, 29, 31, 0.82)';
@@ -354,24 +357,22 @@
         <span class="live-dot" aria-hidden="true"></span>
         <span>
           {#if !engineReady}
-            Memuat AI {engineProgress}%
+            Memuat model {engineProgress}%
           {:else if isRunning}
-            {mode === 'webcam' ? 'LIVE WEBCAM' : 'ANALISIS VIDEO'}
+            {mode === 'webcam' ? 'KAMERA AKTIF' : 'MEMERIKSA VIDEO'}
           {:else if mode === 'image' && result}
-            GAMBAR DIANALISIS
+            SELESAI DIPERIKSA
           {:else}
-            SIAGA
+            SIAP
           {/if}
         </span>
       </span>
 
       {#if result}
-        <span class="hud-chip">
-          {result.timing.fps.toFixed(1)} FPS · {result.timing.totalMs.toFixed(0)} ms
-        </span>
-        <span class="hud-chip">
-          {result.persons.length} subjek
-        </span>
+        {#if mode !== 'image'}
+          <span class="hud-chip">{result.timing.fps.toFixed(1)} FPS</span>
+        {/if}
+        <span class="hud-chip">{result.persons.length} orang terdeteksi</span>
       {/if}
     </div>
 
@@ -381,8 +382,8 @@
         class="btn-icon-circular capture-btn"
         onclick={onCaptureManual}
         disabled={!canCapture}
-        title="Capture Manual ke Riwayat Deteksi"
-        aria-label="Capture Manual ke Riwayat Deteksi"
+        title="Simpan hasil ke riwayat"
+        aria-label="Simpan hasil ke riwayat"
       >
         <Camera size={19} strokeWidth={2} />
       </button>
@@ -406,7 +407,7 @@
       <img
         bind:this={imageEl}
         src={imageSrc}
-        alt="Pratinjau gambar pemeriksaan etika berpakaian"
+        alt="Pratinjau foto pemeriksaan etika berpakaian"
         class="media-element"
         onload={onImageLoaded}
       />
@@ -428,25 +429,25 @@
         </div>
         <h3 class="placeholder-title">
           {#if mode === 'webcam'}
-            Kamera Siap Diaktifkan
+            Kamera siap digunakan
           {:else if mode === 'image'}
-            Pilih Foto Mahasiswa untuk Diperiksa
+            Unggah foto untuk diperiksa
           {:else}
-            Unggah Video untuk Analisis Real-Time
+            Unggah video untuk diperiksa
           {/if}
         </h3>
         <p class="placeholder-desc">
           {#if statusMessage}
             {statusMessage}
           {:else if mode === 'webcam'}
-            Tekan <strong>Mulai Deteksi</strong> pada bilah kontrol. Posisikan tubuh penuh pada
-            jarak 1–3 meter dengan pencahayaan memadai.
+            Klik <strong>Mulai Kamera</strong> di atas. Pastikan seluruh tubuh terlihat jelas dari
+            jarak 1–3 meter dengan pencahayaan cukup.
           {:else if mode === 'image'}
-            Mendukung JPG, PNG, atau WebP. Sistem akan menjalankan Stage 0–3 penuh (YOLOv12 +
-            EfficientNetV2-S) secara lokal di browser.
+            Pilih foto berformat JPG, PNG, atau WebP. Pemeriksaan akan berjalan otomatis setelah
+            foto dipilih.
           {:else}
-            Mendukung MP4 atau WebM. Bounding box dihaluskan pada 60 FPS di atas pemutaran video
-            native.
+            Pilih video berformat MP4 atau WebM, lalu klik <strong>Mulai Analisis</strong> untuk
+            memeriksa kepatuhan berpakaian secara otomatis.
           {/if}
         </p>
       </div>

@@ -47,7 +47,7 @@
   let barDataset = $derived.by(() => {
     if (barMode === 'violations') {
       return {
-        labels: ['Sandal', 'Kaos Oblong', 'Atribut Wajib Kurang', 'Veto EfficientNetV2'],
+        labels: ['Sandal', 'Kaos Oblong', 'Atribut Tidak Lengkap', 'Kerapian Visual'],
         values: [
           stats.violationBreakdown.sandal,
           stats.violationBreakdown.kaosOblong,
@@ -129,7 +129,7 @@
         labels: [...ds.labels],
         datasets: [
           {
-            label: 'Jumlah Event',
+            label: 'Jumlah',
             data: [...ds.values],
             backgroundColor: [...ds.colors],
             borderRadius: 6,
@@ -183,21 +183,21 @@
   });
 </script>
 
-<section class="charts-grid" aria-label="Visualisasi Kepatuhan & Atribut">
-  <!-- Card 1: Rasio Kepatuhan (Doughnut) -->
+<section class="charts-grid" aria-label="Grafik Kepatuhan dan Atribut">
+  <!-- Card 1: Proporsi Kepatuhan (Doughnut) -->
   <article class="utility-card chart-card">
     <div class="card-head">
       <div>
-        <h2 class="card-title">Rasio Kepatuhan Berpakaian</h2>
-        <p class="card-subtitle">Proporsi status evaluasi dari seluruh event tercatat.</p>
+        <h2 class="card-title">Proporsi Kepatuhan</h2>
+        <p class="card-subtitle">Perbandingan hasil pemeriksaan yang tercatat.</p>
       </div>
-      <span class="meta-pill">{stats.totalChecks} event</span>
+      <span class="meta-pill">{stats.totalChecks} data</span>
     </div>
 
     {#if hasComplianceData}
       <div class="doughnut-layout">
         <div class="doughnut-wrap">
-          <canvas bind:this={doughnutCanvas} aria-label="Grafik donat rasio kepatuhan"></canvas>
+          <canvas bind:this={doughnutCanvas} aria-label="Grafik proporsi kepatuhan"></canvas>
           <div class="doughnut-center" aria-hidden="true">
             <strong class="center-value">{stats.complianceRate.toFixed(1)}%</strong>
             <span class="center-label">Sesuai</span>
@@ -237,29 +237,27 @@
       </div>
     {:else}
       <div class="empty-chart">
-        <p class="empty-title">Belum ada data pemeriksaan</p>
-        <p class="empty-desc">
-          Mulai sesi di Live Monitoring atau gunakan Capture Manual untuk mengisi grafik rasio kepatuhan.
-        </p>
+        <p class="empty-title">Belum ada data</p>
+        <p class="empty-desc">Hasil pemeriksaan dari Live Monitoring akan muncul di sini.</p>
       </div>
     {/if}
   </article>
 
-  <!-- Card 2: Frekuensi Pelanggaran / 6 Atribut YOLOv12 -->
+  <!-- Card 2: Penyebab Pelanggaran / 6 Atribut Pakaian -->
   <article class="utility-card chart-card">
     <div class="card-head">
       <div>
         <h2 class="card-title">
-          {barMode === 'violations' ? 'Frekuensi Penyebab Pelanggaran' : 'Deteksi 6 Atribut YOLOv12'}
+          {barMode === 'violations' ? 'Penyebab Pelanggaran' : 'Atribut Terdeteksi'}
         </h2>
         <p class="card-subtitle">
           {barMode === 'violations'
-            ? 'Rincian pemicu status TIDAK SESUAI pada rentang terpilih.'
-            : 'Kemunculan kelas atribut pada event deteksi tersimpan.'}
+            ? 'Jenis pelanggaran yang paling sering ditemukan.'
+            : 'Jumlah kemunculan tiap atribut pakaian.'}
         </p>
       </div>
 
-      <div class="segment-group" role="tablist" aria-label="Mode grafik batang">
+      <div class="segment-group" role="tablist" aria-label="Pilihan tampilan grafik">
         <button
           type="button"
           role="tab"
@@ -283,16 +281,14 @@
 
     {#if hasBarData}
       <div class="bar-wrap">
-        <canvas bind:this={barCanvas} aria-label="Grafik batang frekuensi"></canvas>
+        <canvas bind:this={barCanvas} aria-label="Grafik batang ringkasan"></canvas>
       </div>
     {:else}
       <div class="empty-chart">
         <p class="empty-title">
-          {barMode === 'violations' ? 'Belum ada pelanggaran tercatat' : 'Belum ada atribut terdeteksi'}
+          {barMode === 'violations' ? 'Belum ada pelanggaran' : 'Belum ada data atribut'}
         </p>
-        <p class="empty-desc">
-          Grafik diperbarui secara otomatis setiap kali event baru tersimpan ke IndexedDB lokal.
-        </p>
+        <p class="empty-desc">Grafik akan terisi otomatis saat pemeriksaan berlangsung.</p>
       </div>
     {/if}
   </article>

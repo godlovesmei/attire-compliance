@@ -15,6 +15,11 @@
     triggerClientDownload,
     type DetectionEventRecord,
   } from '$lib/db/index.js';
+  import {
+    formatDisplayReason,
+    formatSourceLabel,
+    formatTriggerLabel,
+  } from '$lib/utils/copy.js';
 
   const CLASS_LABELS: Readonly<Record<string, string>> = Object.fromEntries(
     ATTIRE_CLASSES.map((c) => [c.name, c.displayName])
@@ -62,7 +67,7 @@
       if (previewEvent?.id !== record.id) return;
       if (!thumb) {
         previewError =
-          'Thumbnail sudah dipangkas otomatis oleh batas penyimpanan lokal (metadata tetap tersimpan).';
+          'Foto tangkapan sudah dibersihkan otomatis untuk menghemat ruang penyimpanan, tetapi data hasil tetap tersimpan.';
         previewLoading = false;
         return;
       }
@@ -73,7 +78,7 @@
         sizeKb: Math.max(1, Math.round(thumb.sizeBytes / 1024)),
       };
     } catch (err) {
-      previewError = err instanceof Error ? err.message : 'Gagal memuat thumbnail.';
+      previewError = err instanceof Error ? err.message : 'Gagal memuat foto tangkapan.';
     } finally {
       previewLoading = false;
     }
@@ -131,12 +136,16 @@
         .map((a) => `${a.className} ${CLASS_LABELS[a.className] ?? ''}`)
         .join(' ')
         .toLowerCase();
+      const friendlyReason = formatDisplayReason(row.reason).toLowerCase();
+      const friendlySource = formatSourceLabel(row.source).toLowerCase();
       return (
         row.reason.toLowerCase().includes(q) ||
+        friendlyReason.includes(q) ||
         row.status.toLowerCase().includes(q) ||
         attrNames.includes(q) ||
         `#${row.trackId}`.includes(q) ||
-        row.source.toLowerCase().includes(q)
+        row.source.toLowerCase().includes(q) ||
+        friendlySource.includes(q)
       );
     });
   });
@@ -197,28 +206,6 @@
     }).format(new Date(ts));
   }
 
-  function formatTrigger(t: DetectionEventRecord['triggerType']): string {
-    switch (t) {
-      case 'initial_stable':
-        return 'Stabil Awal';
-      case 'status_changed':
-        return 'Status Berubah';
-      case 'manual_capture':
-        return 'Capture Manual';
-    }
-  }
-
-  function formatSource(s: DetectionEventRecord['source']): string {
-    switch (s) {
-      case 'webcam':
-        return 'Webcam';
-      case 'image':
-        return 'Gambar';
-      case 'video':
-        return 'Video';
-    }
-  }
-
   function formatAttributes(row: DetectionEventRecord): string {
     if (row.attributes.length === 0) return '—';
     return row.attributes
@@ -227,13 +214,13 @@
   }
 </script>
 
-<section id="riwayat" class="utility-card history-card" aria-label="Riwayat Deteksi Terintegrasi">
+<section id="riwayat" class="utility-card history-card" aria-label="Riwayat Deteksi">
   <div class="history-head">
     <div>
       <h2 class="section-title">Riwayat Deteksi</h2>
       <p class="section-subtitle">
-        Pencatatan event-based otomatis (stabil / berubah per <code>track_id</code>) &amp; Capture
-        Manual. Disimpan lokal di IndexedDB browser.
+        Hasil pemeriksaan tercatat otomatis saat status stabil atau berubah, serta saat Anda
+        menyimpan hasil secara manual.
       </p>
     </div>
 
@@ -245,7 +232,7 @@
         disabled={filteredEvents.length === 0}
       >
         <Download size={14} strokeWidth={2} />
-        <span>Export CSV</span>
+        <span>Ekspor CSV</span>
       </button>
       <button
         type="button"
@@ -254,7 +241,7 @@
         disabled={filteredEvents.length === 0}
       >
         <Download size={14} strokeWidth={2} />
-        <span>Export JSON</span>
+        <span>Ekspor JSON</span>
       </button>
 
       {#if !confirmClearOpen}
@@ -265,7 +252,7 @@
           disabled={allEvents.length === 0}
         >
           <Trash2 size={14} strokeWidth={2} />
-          <span>Reset Riwayat</span>
+          <span>Hapus Semua</span>
         </button>
       {:else}
         <div class="confirm-inline" role="group" aria-label="Konfirmasi hapus semua riwayat">
@@ -287,7 +274,7 @@
 
   <!-- Filter status + pencarian teks -->
   <div class="toolbar">
-    <div class="filter-pills" role="group" aria-label="Filter status deteksi">
+    <div class="filter-pills" role="group" aria-label="Filter status riwayat">
       {#each filterButtons as btn (btn.value)}
         <button
           type="button"
@@ -309,7 +296,7 @@
       <input
         type="search"
         bind:value={searchQuery}
-        placeholder="Cari alasan, atribut (sandal, almamater), atau #ID…"
+        placeholder="Cari status, atribut (sandal, almamater), atau keterangan…"
         class="search-input"
       />
     </label>
@@ -321,11 +308,11 @@
         <thead>
           <tr>
             <th>Waktu</th>
-            <th>ID</th>
-            <th>Sumber &amp; Pemicu</th>
+            <th>Subjek</th>
+            <th>Sumber</th>
             <th>Status</th>
-            <th>Alasan &amp; Atribut Terdeteksi</th>
-            <th>Prob. Sesuai</th>
+            <th>Keterangan &amp; Atribut</th>
+            <th>Keyakinan</th>
             <th>Aksi</th>
           </tr>
         </thead>
@@ -333,11 +320,11 @@
           {#each displayedEvents as row (row.id ?? `${row.timestamp}-${row.trackId}`)}
             <tr>
               <td class="mono nowrap">{formatTime(row.timestamp)}</td>
-              <td class="mono nowrap">#{row.trackId}</td>
+              <td class="mono nowrap">{row.trackId > 0 ? `#${row.trackId}` : 'Manual'}</td>
               <td class="nowrap">
                 <div class="source-col">
-                  <span class="meta-pill">{formatSource(row.source)}</span>
-                  <span class="trigger-sub">{formatTrigger(row.triggerType)}</span>
+                  <span class="meta-pill">{formatSourceLabel(row.source)}</span>
+                  <span class="trigger-sub">{formatTriggerLabel(row.triggerType)}</span>
                 </div>
               </td>
               <td class="nowrap">
@@ -354,7 +341,7 @@
                 </span>
               </td>
               <td class="reason-col">
-                <p class="row-reason">{row.reason}</p>
+                <p class="row-reason">{formatDisplayReason(row.reason)}</p>
                 <p class="row-attrs">{formatAttributes(row)}</p>
               </td>
               <td class="mono nowrap">
@@ -367,10 +354,8 @@
                     class="icon-action-btn"
                     onclick={() => openPreviewModal(row)}
                     disabled={!row.hasThumbnail}
-                    title={row.hasThumbnail
-                      ? 'Lihat pratinjau thumbnail'
-                      : 'Thumbnail tidak tersedia'}
-                    aria-label="Lihat thumbnail deteksi"
+                    title={row.hasThumbnail ? 'Lihat foto tangkapan' : 'Foto tidak tersedia'}
+                    aria-label="Lihat foto tangkapan"
                   >
                     <Eye size={15} strokeWidth={1.9} />
                   </button>
@@ -378,8 +363,8 @@
                     type="button"
                     class="icon-action-btn"
                     onclick={() => handleDeleteOne(row.id)}
-                    title="Hapus entri ini"
-                    aria-label="Hapus entri riwayat"
+                    title="Hapus baris ini"
+                    aria-label="Hapus baris riwayat"
                   >
                     <Trash2 size={15} strokeWidth={1.9} />
                   </button>
@@ -398,34 +383,32 @@
           class="btn-secondary-pill btn-compact"
           onclick={() => (visibleLimit += 40)}
         >
-          Muat Lebih Banyak ({filteredEvents.length - visibleLimit} tersisa)
+          Tampilkan lebih banyak ({filteredEvents.length - visibleLimit} tersisa)
         </button>
       </div>
     {/if}
   {:else}
     <div class="empty-history">
       <p class="empty-title">
-        {allEvents.length === 0
-          ? 'Belum ada riwayat deteksi tercatat'
-          : 'Tidak ada entri yang cocok dengan filter'}
+        {allEvents.length === 0 ? 'Belum ada riwayat' : 'Tidak ditemukan'}
       </p>
       <p class="empty-desc">
         {allEvents.length === 0
-          ? 'Event akan tercatat otomatis ketika status mahasiswa stabil/berubah, atau saat Anda menekan tombol Capture Manual.'
-          : 'Ubah filter status atau bersihkan kata kunci pencarian untuk melihat entri lainnya.'}
+          ? 'Hasil pemeriksaan akan muncul otomatis saat deteksi berjalan atau saat Anda menekan Simpan Hasil.'
+          : 'Coba pilih filter lain atau ubah kata kunci pencarian.'}
       </p>
     </div>
   {/if}
 </section>
 
-<!-- Modal Preview Thumbnail (wajib URL.revokeObjectURL saat tutup / unmount) -->
+<!-- Modal Preview Foto Tangkapan (wajib URL.revokeObjectURL saat tutup / unmount) -->
 {#if previewEvent}
   <div class="modal-backdrop" role="presentation" onclick={closePreviewModal}>
     <div
       class="modal-card"
       role="dialog"
       aria-modal="true"
-      aria-label="Pratinjau Thumbnail Riwayat Deteksi"
+      aria-label="Pratinjau Foto Riwayat Deteksi"
       tabindex="-1"
       onclick={(ev) => ev.stopPropagation()}
       onkeydown={(ev) => {
@@ -435,11 +418,12 @@
       <div class="modal-head">
         <div>
           <h3 class="modal-title">
-            Mahasiswa #{previewEvent.trackId} · {previewEvent.status}
+            {previewEvent.trackId > 0 ? `Mahasiswa #${previewEvent.trackId}` : 'Tangkapan Manual'} ·
+            {previewEvent.status}
           </h3>
           <p class="modal-sub">
-            {formatTime(previewEvent.timestamp)} · {formatSource(previewEvent.source)} ·
-            {formatTrigger(previewEvent.triggerType)}
+            {formatTime(previewEvent.timestamp)} · {formatSourceLabel(previewEvent.source)} ·
+            {formatTriggerLabel(previewEvent.triggerType)}
           </p>
         </div>
         <button
@@ -454,27 +438,27 @@
 
       <div class="modal-image-box">
         {#if previewLoading}
-          <p class="modal-note">Memuat thumbnail dari IndexedDB…</p>
+          <p class="modal-note">Memuat foto…</p>
         {:else if previewUrl}
           <img
             src={previewUrl}
-            alt={`Thumbnail mahasiswa #${previewEvent.trackId}`}
+            alt={`Foto tangkapan ${previewEvent.trackId > 0 ? `mahasiswa #${previewEvent.trackId}` : 'manual'}`}
             class="modal-img"
           />
         {:else}
-          <p class="modal-note">{previewError ?? 'Thumbnail tidak tersedia.'}</p>
+          <p class="modal-note">{previewError ?? 'Foto tidak tersedia.'}</p>
         {/if}
       </div>
 
       <div class="modal-meta">
-        <p class="modal-reason">{previewEvent.reason}</p>
+        <p class="modal-reason">{formatDisplayReason(previewEvent.reason)}</p>
         <p class="modal-attrs">
           <strong>Atribut:</strong>
           {formatAttributes(previewEvent)}
         </p>
         {#if previewDims}
           <p class="modal-dims">
-            JPEG terkompresi: {previewDims.width}×{previewDims.height} px · {previewDims.sizeKb} KB
+            {previewDims.width}×{previewDims.height} px · {previewDims.sizeKb} KB
           </p>
         {/if}
       </div>

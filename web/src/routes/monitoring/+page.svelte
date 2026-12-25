@@ -46,9 +46,9 @@
   let pendingImageAnalyze = false;
 
   const profileOptions: readonly { value: PerformanceProfile; label: string; hint: string }[] = [
-    { value: 'fast', label: 'Cepat', hint: 'Hemat CPU / non-GPU' },
-    { value: 'balanced', label: 'Seimbang', hint: 'Default adaptif' },
-    { value: 'accurate', label: 'Akurasi Penuh', hint: 'Setara TA (semua crop)' },
+    { value: 'fast', label: 'Cepat', hint: 'Lebih ringan untuk perangkat standar' },
+    { value: 'balanced', label: 'Seimbang', hint: 'Rekomendasi untuk penggunaan harian' },
+    { value: 'accurate', label: 'Akurat', hint: 'Memeriksa setiap detail secara penuh' },
   ];
 
   function showToast(msg: string): void {
@@ -103,7 +103,7 @@
     if (mode === 'video' && videoEl) {
       videoEl.currentTime = 0;
     }
-    showToast('Sesi tracker & smoothing berhasil direset.');
+    showToast('Sesi pemeriksaan telah direset.');
   }
 
   function switchMode(nextMode: MediaMode): void {
@@ -181,15 +181,15 @@
 
   async function startWebcam(): Promise<void> {
     if (engineStore.status !== 'ready') {
-      statusMessage = 'Model AI sedang dimuat. Mohon tunggu hingga status Siap.';
+      statusMessage = 'Model sedang disiapkan. Mohon tunggu hingga status siap.';
       return;
     }
     if (!navigator.mediaDevices?.getUserMedia) {
-      statusMessage = 'Browser ini tidak mendukung akses kamera (getUserMedia).';
+      statusMessage = 'Browser ini tidak mendukung akses kamera.';
       return;
     }
 
-    statusMessage = 'Meminta izin akses kamera…';
+    statusMessage = 'Meminta izin kamera…';
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
         video: {
@@ -211,23 +211,21 @@
         await videoEl.play();
       }
       schedulePump();
-    } catch (err) {
+    } catch {
       engineStore.releaseCameraStream();
       isRunning = false;
       statusMessage =
-        err instanceof Error
-          ? `Akses kamera ditolak atau tidak tersedia: ${err.message}`
-          : 'Tidak dapat membuka kamera perangkat.';
+        'Kamera tidak dapat diakses. Pastikan izin kamera di browser sudah aktif dan perangkat terhubung.';
     }
   }
 
   async function startVideoDetection(): Promise<void> {
     if (engineStore.status !== 'ready') {
-      statusMessage = 'Model AI sedang dimuat. Mohon tunggu hingga status Siap.';
+      statusMessage = 'Model sedang disiapkan. Mohon tunggu hingga status siap.';
       return;
     }
     if (!videoSrc || !videoEl) {
-      statusMessage = 'Pilih berkas video terlebih dahulu.';
+      statusMessage = 'Pilih file video terlebih dahulu.';
       return;
     }
 
@@ -241,16 +239,16 @@
       await videoEl.play();
       isRunning = true;
       schedulePump();
-    } catch (err) {
+    } catch {
       isRunning = false;
-      statusMessage = err instanceof Error ? err.message : 'Gagal memutar video.';
+      statusMessage = 'Video tidak dapat diputar. Coba gunakan format MP4 atau WebM.';
     }
   }
 
   async function runSingleImageInference(): Promise<void> {
     if (engineStore.status !== 'ready') {
       pendingImageAnalyze = true;
-      statusMessage = 'Gambar dimuat — analisis akan dimulai otomatis saat model selesai dimuat.';
+      statusMessage = 'Foto siap — pemeriksaan akan dimulai otomatis setelah model selesai dimuat.';
       return;
     }
     if (!imageEl || imageEl.naturalWidth <= 0) return;
@@ -272,9 +270,9 @@
       if (seq === null) {
         inFlight = false;
       }
-    } catch (err) {
+    } catch {
       inFlight = false;
-      statusMessage = err instanceof Error ? err.message : 'Gagal memproses gambar.';
+      statusMessage = 'Foto gagal diproses. Coba pilih file gambar lain.';
     }
   }
 
@@ -330,7 +328,7 @@
         previousStatus: null,
         reason:
           targetPerson?.reason ??
-          'Capture manual disimpan saat belum ada subjek mahasiswa yang terdeteksi.',
+          'Tangkapan manual disimpan saat belum ada orang yang terdeteksi.',
         probSesuai: targetPerson?.probSesuai ?? null,
         probTidakSesuai: targetPerson?.probTidakSesuai ?? null,
         attributes: targetPerson
@@ -347,7 +345,7 @@
       thumb ?? null
     );
 
-    showToast('Capture manual berhasil disimpan ke Riwayat Deteksi.');
+    showToast('Hasil pemeriksaan disimpan ke riwayat.');
   }
 
   // Simpan event otomatis dari worker ke IndexedDB (termasuk thumbnail JPEG terkompresi)
@@ -428,6 +426,10 @@
         (mode === 'image' && Boolean(imageSrc)) ||
         (mode === 'video' && Boolean(videoSrc)))
   );
+
+  let startButtonLabel = $derived(
+    mode === 'image' ? 'Periksa Foto' : mode === 'video' ? 'Mulai Analisis' : 'Mulai Kamera'
+  );
 </script>
 
 <svelte:head>
@@ -438,7 +440,7 @@
   <!-- Frosted Sub-Nav Bar: 3 Mode Input + Kontrol Sesi -->
   <header class="frosted-subnav">
     <div class="subnav-inner">
-      <div class="mode-tabs" role="tablist" aria-label="Pilih mode input media">
+      <div class="mode-tabs" role="tablist" aria-label="Pilih sumber pemeriksaan">
         <button
           type="button"
           role="tab"
@@ -447,7 +449,7 @@
           onclick={() => switchMode('webcam')}
         >
           <Video size={15} strokeWidth={2} />
-          <span>Live Webcam</span>
+          <span>Kamera</span>
         </button>
         <button
           type="button"
@@ -457,7 +459,7 @@
           onclick={() => switchMode('image')}
         >
           <ImageIcon size={15} strokeWidth={2} />
-          <span>Upload Gambar</span>
+          <span>Unggah Foto</span>
         </button>
         <button
           type="button"
@@ -467,7 +469,7 @@
           onclick={() => switchMode('video')}
         >
           <Film size={15} strokeWidth={2} />
-          <span>Upload Video</span>
+          <span>Unggah Video</span>
         </button>
       </div>
 
@@ -480,7 +482,7 @@
             disabled={!canStart}
           >
             <Play size={15} strokeWidth={2} />
-            <span>{mode === 'image' ? 'Analisis Gambar' : 'Mulai Deteksi'}</span>
+            <span>{startButtonLabel}</span>
           </button>
         {:else}
           <button type="button" class="btn-dark-utility" onclick={stopActiveSession}>
@@ -494,12 +496,18 @@
           class="btn-secondary-pill btn-compact"
           onclick={handleCaptureManual}
           disabled={!canCapture}
+          title="Simpan tampilan saat ini ke riwayat"
         >
           <Camera size={15} strokeWidth={2} />
-          <span>Capture Manual</span>
+          <span>Simpan Hasil</span>
         </button>
 
-        <button type="button" class="btn-pearl-capsule" onclick={handleReset}>
+        <button
+          type="button"
+          class="btn-pearl-capsule"
+          onclick={handleReset}
+          title="Ulangi sesi pemeriksaan"
+        >
           <RotateCcw size={14} strokeWidth={2} />
           <span>Reset</span>
         </button>
@@ -508,13 +516,13 @@
   </header>
 
   <div class="page-body">
-    <!-- Studio Control Dock: Upload (jika gambar/video) + Profil Performa + Confidence Slider -->
-    <section class="utility-card studio-dock" aria-label="Pengaturan Deteksi Real-Time">
+    <!-- Control Dock: Upload (jika foto/video) + Mode Performa + Batas Keyakinan -->
+    <section class="utility-card studio-dock" aria-label="Pengaturan Pemeriksaan">
       {#if mode === 'image' || mode === 'video'}
         <div class="dock-group upload-group">
           <label class="btn-secondary-pill btn-compact upload-label">
             <Upload size={15} strokeWidth={2} />
-            <span>{mode === 'image' ? 'Pilih Gambar' : 'Pilih Video'}</span>
+            <span>{mode === 'image' ? 'Pilih Foto' : 'Pilih Video'}</span>
             <input
               type="file"
               accept={mode === 'image' ? 'image/*' : 'video/*'}
@@ -523,7 +531,8 @@
             />
           </label>
           <span class="file-name">
-            {uploadedFileName ?? (mode === 'image' ? 'Belum ada gambar dipilih' : 'Belum ada video dipilih')}
+            {uploadedFileName ??
+              (mode === 'image' ? 'Belum ada foto dipilih' : 'Belum ada video dipilih')}
           </span>
         </div>
       {/if}
@@ -531,9 +540,9 @@
       <div class="dock-group">
         <span class="dock-label">
           <Zap size={14} strokeWidth={2} />
-          <span>Profil Performa</span>
+          <span>Mode Performa</span>
         </span>
-        <div class="profile-pills" role="group" aria-label="Selector profil performa">
+        <div class="profile-pills" role="group" aria-label="Pilih mode performa">
           {#each profileOptions as opt (opt.value)}
             <button
               type="button"
@@ -549,10 +558,14 @@
       </div>
 
       <div class="dock-group slider-group">
-        <label class="dock-label" for="conf-slider">
+        <label
+          class="dock-label"
+          for="conf-slider"
+          title="Semakin tinggi nilainya, deteksi atribut semakin selektif"
+        >
           <Sliders size={14} strokeWidth={2} />
-          <span>Confidence</span>
-          <strong class="conf-val">{engineStore.confThreshold.toFixed(2)}</strong>
+          <span>Batas Keyakinan</span>
+          <strong class="conf-val">{Math.round(engineStore.confThreshold * 100)}%</strong>
         </label>
         <input
           id="conf-slider"
@@ -573,8 +586,8 @@
       </div>
     </section>
 
-    <!-- Workspace 2 Kolom: Dark Stage 60 FPS + Inspector Real-Time -->
-    <section class="studio-grid" aria-label="Area Kamera dan Inspector">
+    <!-- Workspace 2 Kolom: Dark Stage 60 FPS + Panel Hasil -->
+    <section class="studio-grid" aria-label="Tampilan Kamera dan Hasil Pemeriksaan">
       <MediaStage
         bind:this={stageRef}
         bind:videoEl
@@ -789,7 +802,7 @@
   }
 
   .slider-group {
-    min-width: 230px;
+    min-width: 240px;
   }
 
   .conf-val {
@@ -798,7 +811,7 @@
   }
 
   .conf-range {
-    width: 128px;
+    width: 120px;
     accent-color: var(--color-primary);
     cursor: pointer;
   }

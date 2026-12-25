@@ -2,7 +2,6 @@
   import { page } from '$app/state';
   import {
     Activity,
-    Cpu,
     Info,
     LayoutDashboard,
     Menu,
@@ -32,17 +31,46 @@
 
   let currentPath = $derived(page.url.pathname);
 
+  let statusCopy = $derived.by(() => {
+    switch (engineStore.status) {
+      case 'ready':
+        return {
+          title: 'Siap digunakan',
+          hint: 'Deteksi aktif di perangkat',
+          tooltip: 'Siap digunakan',
+        };
+      case 'loading':
+        return {
+          title: 'Memuat model…',
+          hint: 'Disiapkan sekali di browser',
+          tooltip: `Memuat model (${engineStore.overallProgress}%)`,
+        };
+      case 'error':
+        return {
+          title: 'Gagal memuat model',
+          hint: 'Muat ulang halaman untuk mencoba lagi',
+          tooltip: 'Gagal memuat model',
+        };
+      default:
+        return {
+          title: 'Menyiapkan sistem…',
+          hint: 'Mohon tunggu sebentar',
+          tooltip: 'Menyiapkan sistem…',
+        };
+    }
+  });
+
   function isNavActive(href: string): boolean {
     return currentPath === href || currentPath.startsWith(`${href}/`);
   }
 </script>
 
-<!-- Mobile Top Trigger Bar (hanya muncul pada layar <= 833px) -->
+<!-- Mobile Top Bar (hanya muncul pada layar <= 833px) -->
 <header class="mobile-bar">
   <button
     type="button"
     class="mobile-menu-btn"
-    aria-label="Buka menu navigasi"
+    aria-label="Tampilkan menu"
     onclick={onOpenMobile}
   >
     <Menu size={20} strokeWidth={1.8} />
@@ -50,7 +78,7 @@
   <div class="mobile-brand">
     <span class="mobile-brand-text">Sistem Deteksi Etika Berpakaian Mahasiswa</span>
     <span class="brand-icon-wrap" aria-hidden="true">
-      <Shirt size={18} strokeWidth={1.9} />
+      <Shirt size={17} strokeWidth={1.9} />
     </span>
   </div>
 </header>
@@ -59,7 +87,7 @@
   <button
     type="button"
     class="drawer-backdrop"
-    aria-label="Tutup menu navigasi"
+    aria-label="Sembunyikan menu"
     onclick={onCloseMobile}
   ></button>
 {/if}
@@ -68,21 +96,39 @@
   class={['sidebar', { collapsed, 'mobile-open': mobileOpen }]}
   aria-label="Navigasi Utama"
 >
-  <!-- Header: tulisan persis "Sistem Deteksi Etika Berpakaian Mahasiswa" + ikon pakaian di kanan -->
+  <!-- Header: tulisan persis "Sistem Deteksi Etika Berpakaian Mahasiswa" + ikon pakaian di kanan + tombol collapse ikon minimalis -->
   <div class="sidebar-header">
     <a href="/dashboard" class="brand-link" onclick={onCloseMobile}>
       {#if !collapsed}
         <span class="brand-title">Sistem Deteksi Etika Berpakaian Mahasiswa</span>
       {/if}
-      <span class="brand-icon-badge" aria-hidden="true" title="Sistem Deteksi Etika Berpakaian Mahasiswa">
-        <Shirt size={20} strokeWidth={1.9} />
+      <span
+        class="brand-icon-badge"
+        aria-hidden="true"
+        title="Sistem Deteksi Etika Berpakaian Mahasiswa"
+      >
+        <Shirt size={18} strokeWidth={1.9} />
       </span>
     </a>
 
     <button
       type="button"
+      class="collapse-icon-btn"
+      onclick={onToggleCollapse}
+      aria-label={collapsed ? 'Tampilkan menu' : 'Sembunyikan menu'}
+      title={collapsed ? 'Tampilkan menu' : 'Sembunyikan menu'}
+    >
+      {#if collapsed}
+        <PanelLeftOpen size={17} strokeWidth={1.85} />
+      {:else}
+        <PanelLeftClose size={17} strokeWidth={1.85} />
+      {/if}
+    </button>
+
+    <button
+      type="button"
       class="mobile-close-btn"
-      aria-label="Tutup navigasi"
+      aria-label="Sembunyikan menu"
       onclick={onCloseMobile}
     >
       <X size={18} strokeWidth={2} />
@@ -109,49 +155,43 @@
     {/each}
   </nav>
 
-  <!-- Footer Status Runtime + Progress Model + Tombol Collapse -->
+  <!-- Footer Status Sistem (bahasa manusiawi & ringkas) -->
   <div class="sidebar-footer">
     {#if !collapsed}
-      <div class="runtime-card">
-        <div class="runtime-top">
-          <span class="runtime-title">
-            <Cpu size={14} strokeWidth={1.9} />
-            <span>{engineStore.runtimeBadge}</span>
+      <div class="status-card">
+        <div class="status-top">
+          <span class="status-title-row">
+            <span
+              class={[
+                'status-dot',
+                {
+                  ready: engineStore.status === 'ready',
+                  loading: engineStore.status === 'loading',
+                  error: engineStore.status === 'error',
+                },
+              ]}
+              aria-hidden="true"
+            ></span>
+            <span class="status-title">{statusCopy.title}</span>
           </span>
-          <span
-            class={[
-              'status-dot',
-              {
-                ready: engineStore.status === 'ready',
-                loading: engineStore.status === 'loading',
-                error: engineStore.status === 'error',
-              },
-            ]}
-            aria-hidden="true"
-          ></span>
+
+          {#if engineStore.status === 'loading'}
+            <strong class="status-pct">{engineStore.overallProgress}%</strong>
+          {/if}
         </div>
 
         {#if engineStore.status === 'loading'}
-          <div class="progress-row">
-            <span class="runtime-sub">Memuat model AI…</span>
-            <strong class="runtime-pct">{engineStore.overallProgress}%</strong>
-          </div>
           <div class="progress-track">
             <div class="progress-fill" style="width: {engineStore.overallProgress}%"></div>
           </div>
-        {:else if engineStore.status === 'ready'}
-          <p class="runtime-sub">Model hangat &amp; siap (100% lokal browser)</p>
-        {:else if engineStore.status === 'error'}
-          <p class="runtime-sub error-text">Gagal memuat runtime AI</p>
-        {:else}
-          <p class="runtime-sub">Menyiapkan Web Worker…</p>
         {/if}
+
+        <p class={['status-hint', { 'error-text': engineStore.status === 'error' }]}>
+          {statusCopy.hint}
+        </p>
       </div>
     {:else}
-      <div
-        class="collapsed-status"
-        title={`${engineStore.runtimeBadge} (${engineStore.status})`}
-      >
+      <div class="collapsed-status" title={statusCopy.tooltip} aria-label={statusCopy.tooltip}>
         <span
           class={[
             'status-dot',
@@ -164,21 +204,6 @@
         ></span>
       </div>
     {/if}
-
-    <button
-      type="button"
-      class="collapse-btn"
-      onclick={onToggleCollapse}
-      aria-label={collapsed ? 'Perluas sidebar' : 'Ciutkan sidebar'}
-      title={collapsed ? 'Perluas sidebar' : 'Ciutkan sidebar'}
-    >
-      {#if collapsed}
-        <PanelLeftOpen size={18} strokeWidth={1.8} />
-      {:else}
-        <PanelLeftClose size={18} strokeWidth={1.8} />
-        <span>Ciutkan Sidebar</span>
-      {/if}
-    </button>
   </div>
 </aside>
 
@@ -211,53 +236,84 @@
   }
 
   .sidebar-header {
-    padding: 20px 18px 18px;
+    padding: 18px 12px 16px 16px;
     border-bottom: 1px solid var(--color-divider-soft);
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: var(--space-xs);
+    gap: 8px;
   }
 
   .sidebar.collapsed .sidebar-header {
-    padding: 20px 12px 18px;
+    padding: 16px 12px 14px;
+    flex-direction: column;
     justify-content: center;
+    gap: 10px;
   }
 
   .brand-link {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 10px;
+    gap: 9px;
     text-decoration: none;
     color: var(--color-ink);
-    width: 100%;
+    flex: 1 1 auto;
     min-width: 0;
   }
 
   .sidebar.collapsed .brand-link {
+    flex: 0 0 auto;
     justify-content: center;
   }
 
   .brand-title {
     font-family: var(--font-display);
-    font-size: 14px;
+    font-size: 13.5px;
     font-weight: 600;
-    line-height: 1.28;
-    letter-spacing: -0.224px;
+    line-height: 1.26;
+    letter-spacing: -0.22px;
     color: var(--color-ink);
   }
 
   .brand-icon-badge {
-    flex: 0 0 38px;
-    width: 38px;
-    height: 38px;
+    flex: 0 0 34px;
+    width: 34px;
+    height: 34px;
     border-radius: var(--rounded-md);
     background-color: var(--color-primary);
     color: var(--color-on-primary);
     display: inline-flex;
     align-items: center;
     justify-content: center;
+  }
+
+  .collapse-icon-btn {
+    flex: 0 0 30px;
+    width: 30px;
+    height: 30px;
+    border: 0;
+    border-radius: var(--rounded-sm);
+    background-color: transparent;
+    color: var(--color-ink-muted-48);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background-color 0.14s ease, color 0.14s ease, transform 0.12s ease;
+  }
+
+  .collapse-icon-btn:hover {
+    background-color: var(--color-canvas-parchment);
+    color: var(--color-ink);
+  }
+
+  .collapse-icon-btn:active {
+    transform: scale(0.95);
+  }
+
+  .sidebar.collapsed .collapse-icon-btn {
+    width: 34px;
+    height: 34px;
   }
 
   .mobile-close-btn {
@@ -322,14 +378,13 @@
   }
 
   .sidebar-footer {
-    padding: 14px 12px 16px;
+    padding: 12px 12px 16px;
     border-top: 1px solid var(--color-divider-soft);
     display: flex;
     flex-direction: column;
-    gap: 10px;
   }
 
-  .runtime-card {
+  .status-card {
     background-color: var(--color-canvas-parchment);
     border-radius: var(--rounded-md);
     padding: 11px 12px;
@@ -338,20 +393,24 @@
     gap: 6px;
   }
 
-  .runtime-top {
+  .status-top {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: var(--space-xs);
   }
 
-  .runtime-title {
+  .status-title-row {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
-    font-size: 12px;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .status-title {
+    font-size: 13px;
     font-weight: 600;
-    letter-spacing: -0.12px;
+    letter-spacing: -0.16px;
     color: var(--color-ink);
   }
 
@@ -375,17 +434,11 @@
     background-color: var(--color-ink);
   }
 
-  .progress-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    font-variant-numeric: tabular-nums;
-  }
-
-  .runtime-pct {
+  .status-pct {
     font-size: 12px;
     font-weight: 600;
     color: var(--color-primary);
+    font-variant-numeric: tabular-nums;
   }
 
   .progress-track {
@@ -402,16 +455,16 @@
     transition: width 0.2s ease;
   }
 
-  .runtime-sub {
+  .status-hint {
     margin: 0;
     font-size: 12px;
     font-weight: 400;
-    line-height: 1.3;
+    line-height: 1.32;
     letter-spacing: -0.12px;
     color: var(--color-ink-muted-48);
   }
 
-  .runtime-sub.error-text {
+  .status-hint.error-text {
     color: var(--color-ink);
     font-weight: 600;
   }
@@ -419,34 +472,7 @@
   .collapsed-status {
     display: flex;
     justify-content: center;
-    padding: 6px 0;
-  }
-
-  .collapse-btn {
-    width: 100%;
-    border: 1px solid var(--color-hairline);
-    background-color: var(--color-surface-pearl);
-    color: var(--color-ink-muted-80);
-    border-radius: var(--rounded-sm);
-    padding: 8px 12px;
-    font-family: var(--font-text);
-    font-size: 13px;
-    font-weight: 400;
-    letter-spacing: -0.18px;
-    cursor: pointer;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    transition: background-color 0.14s ease, transform 0.12s ease;
-  }
-
-  .collapse-btn:hover {
-    background-color: var(--color-canvas-parchment);
-  }
-
-  .collapse-btn:active {
-    transform: scale(0.96);
+    padding: 8px 0;
   }
 
   @media (max-width: 833px) {
@@ -534,6 +560,16 @@
       width: var(--sidebar-width);
     }
 
+    .sidebar.collapsed .sidebar-header {
+      flex-direction: row;
+      justify-content: space-between;
+      padding: 18px 12px 16px 16px;
+    }
+
+    .collapse-icon-btn {
+      display: none;
+    }
+
     .mobile-close-btn {
       display: inline-flex;
       align-items: center;
@@ -546,10 +582,6 @@
       color: var(--color-ink);
       cursor: pointer;
       flex-shrink: 0;
-    }
-
-    .collapse-btn {
-      display: none;
     }
   }
 </style>

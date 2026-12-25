@@ -5,7 +5,6 @@
     AlertTriangle,
     ArrowRight,
     CheckCircle2,
-    Cpu,
     Gauge,
     ShieldCheck,
   } from 'lucide-svelte';
@@ -19,6 +18,7 @@
     type DetectionEventRecord,
   } from '$lib/db/index.js';
   import { engineStore } from '$lib/stores/engine.svelte.js';
+  import { formatDisplayReason, formatSourceLabel } from '$lib/utils/copy.js';
 
   const CLASS_LABELS: Readonly<Record<string, string>> = Object.fromEntries(
     ATTIRE_CLASSES.map((c) => [c.name, c.displayName])
@@ -38,7 +38,7 @@
         dbError = null;
       },
       error: (err) => {
-        dbError = err instanceof Error ? err.message : 'Gagal membaca IndexedDB lokal.';
+        dbError = err instanceof Error ? err.message : 'Gagal membaca data riwayat.';
         dbReady = true;
       },
     });
@@ -49,18 +49,19 @@
   });
 
   let stats = $derived(computeDashboardStats(allEvents, selectedRange));
+  let decidedCount = $derived(stats.sesuaiCount + stats.tidakSesuaiCount);
 
   let topViolationLabel = $derived.by(() => {
     const vb = stats.violationBreakdown;
     const entries: { label: string; count: number }[] = [
       { label: 'Sandal', count: vb.sandal },
       { label: 'Kaos Oblong', count: vb.kaosOblong },
-      { label: 'Atribut Wajib Kurang', count: vb.missingRequired },
-      { label: 'Veto EfficientNetV2', count: vb.classifierVeto },
+      { label: 'Atribut Tidak Lengkap', count: vb.missingRequired },
+      { label: 'Kerapian Visual', count: vb.classifierVeto },
     ];
     entries.sort((a, b) => b.count - a.count);
     const first = entries[0];
-    if (!first || first.count === 0) return 'Belum ada pelanggaran';
+    if (!first || first.count === 0) return 'Tidak ada pelanggaran';
     return `Terbanyak: ${first.label} (${first.count})`;
   });
 
@@ -78,17 +79,6 @@
       minute: '2-digit',
       second: '2-digit',
     }).format(new Date(ts));
-  }
-
-  function formatSource(source: DetectionEventRecord['source']): string {
-    switch (source) {
-      case 'webcam':
-        return 'Webcam';
-      case 'image':
-        return 'Gambar';
-      case 'video':
-        return 'Video';
-    }
   }
 
   function formatAttrList(record: DetectionEventRecord): string {
@@ -114,12 +104,8 @@
   <!-- Header Halaman + Filter Rentang Waktu + Aksi Cepat -->
   <header class="page-header">
     <div class="header-copy">
-      <p class="eyebrow">Ringkasan Operasional · 100% Lokal Browser</p>
-      <h1 class="page-title">Dashboard Kepatuhan</h1>
-      <p class="page-desc">
-        Statistik pemeriksaan etika berpakaian mahasiswa secara real-time dari riwayat deteksi
-        IndexedDB tanpa server eksternal.
-      </p>
+      <h1 class="page-title">Dashboard</h1>
+      <p class="page-desc">Ringkasan hasil pemeriksaan etika berpakaian mahasiswa.</p>
     </div>
 
     <div class="header-actions">
@@ -138,20 +124,33 @@
 
       <a href="/monitoring" class="btn-primary btn-compact">
         <Activity size={16} strokeWidth={2} />
-        <span>Live Monitoring</span>
+        <span>Mulai Monitoring</span>
       </a>
     </div>
   </header>
 
   {#if dbError}
-    <div class="utility-card error-banner" role="alert">
-      <strong>Gagal memuat riwayat lokal:</strong>
+    <div class="utility-card notice-banner error-banner" role="alert">
+      <strong>Gagal memuat data riwayat:</strong>
       <span>{dbError}</span>
     </div>
   {/if}
 
+  {#if engineStore.status === 'loading'}
+    <div class="utility-card notice-banner" role="status" aria-live="polite">
+      <span>
+        Model deteksi sedang disiapkan (<strong>{engineStore.overallProgress}%</strong>). Anda
+        tetap dapat melihat data riwayat di halaman ini.
+      </span>
+    </div>
+  {:else if engineStore.status === 'error'}
+    <div class="utility-card notice-banner error-banner" role="alert">
+      <span>Model deteksi gagal dimuat. Muat ulang halaman untuk mencoba kembali.</span>
+    </div>
+  {/if}
+
   <!-- 4 KPI Utility Cards -->
-  <section class="kpi-grid" aria-label="Indikator Utama Kepatuhan">
+  <section class="kpi-grid" aria-label="Ringkasan Statistik Kepatuhan">
     <article class="utility-card kpi-card">
       <div class="kpi-top">
         <span class="kpi-label">Total Pemeriksaan</span>
@@ -159,29 +158,37 @@
       </div>
       <strong class="kpi-value">{dbReady ? stats.totalChecks : '—'}</strong>
       <p class="kpi-sub">
-        {stats.sesuaiCount} sesuai · {stats.belumLengkapCount} belum lengkap
+        {#if stats.totalChecks > 0}
+          {stats.sesuaiCount} sesuai · {stats.belumLengkapCount} belum lengkap
+        {:else}
+          Belum ada data tercatat
+        {/if}
       </p>
     </article>
 
     <article class="utility-card kpi-card">
       <div class="kpi-top">
-        <span class="kpi-label">Persentase Sesuai</span>
+        <span class="kpi-label">Tingkat Kepatuhan</span>
         <span class="kpi-icon accent"><CheckCircle2 size={18} strokeWidth={1.9} /></span>
       </div>
-      <strong class="kpi-value accent">
-        {dbReady ? `${stats.complianceRate.toFixed(1)}%` : '—'}
+      <strong class={['kpi-value', { accent: decidedCount > 0 }]}>
+        {dbReady && decidedCount > 0 ? `${stats.complianceRate.toFixed(1)}%` : '—'}
       </strong>
-      <div class="kpi-bar-track" aria-hidden="true">
-        <div
-          class="kpi-bar-fill"
-          style="width: {Math.max(0, Math.min(100, stats.complianceRate))}%"
-        ></div>
-      </div>
+      {#if decidedCount > 0}
+        <div class="kpi-bar-track" aria-hidden="true">
+          <div
+            class="kpi-bar-fill"
+            style="width: {Math.max(0, Math.min(100, stats.complianceRate))}%"
+          ></div>
+        </div>
+      {:else}
+        <p class="kpi-sub">Menunggu hasil pemeriksaan</p>
+      {/if}
     </article>
 
     <article class="utility-card kpi-card">
       <div class="kpi-top">
-        <span class="kpi-label">Total Pelanggaran</span>
+        <span class="kpi-label">Pelanggaran</span>
         <span class="kpi-icon"><AlertTriangle size={18} strokeWidth={1.9} /></span>
       </div>
       <strong class="kpi-value">{dbReady ? stats.tidakSesuaiCount : '—'}</strong>
@@ -190,7 +197,7 @@
 
     <article class="utility-card kpi-card">
       <div class="kpi-top">
-        <span class="kpi-label">Rata-rata Performa</span>
+        <span class="kpi-label">Kecepatan Deteksi</span>
         <span class="kpi-icon"><Gauge size={18} strokeWidth={1.9} /></span>
       </div>
       <strong class="kpi-value">
@@ -199,78 +206,33 @@
         {:else if engineStore.lastResult}
           {engineStore.lastResult.timing.fps.toFixed(1)} <span class="kpi-unit">FPS</span>
         {:else}
-          0.0 <span class="kpi-unit">FPS</span>
+          —
         {/if}
       </strong>
       <p class="kpi-sub">
         {#if stats.totalChecks > 0}
-          Latensi rata-rata {stats.avgTotalMs.toFixed(0)} ms / tick
+          Rata-rata {stats.avgTotalMs.toFixed(0)} ms per frame
         {:else if engineStore.lastResult}
-          Tick terakhir {engineStore.lastResult.timing.totalMs.toFixed(0)} ms
+          Terakhir {engineStore.lastResult.timing.totalMs.toFixed(0)} ms per frame
         {:else}
-          Menunggu sesi deteksi aktif
+          Tampil setelah deteksi berjalan
         {/if}
       </p>
     </article>
-  </section>
-
-  <!-- Status Akselerasi Perangkat & Aksi Cepat -->
-  <section class="utility-card runtime-strip" aria-label="Status Akselerasi Perangkat">
-    <div class="runtime-info">
-      <div class="runtime-badge-row">
-        <span class={['meta-pill', { accent: engineStore.status === 'ready' }]}>
-          <Cpu size={13} strokeWidth={2} />
-          <span>{engineStore.runtimeBadge}</span>
-        </span>
-        <span class="meta-pill">
-          {engineStore.status === 'ready'
-            ? 'Worker Siap'
-            : engineStore.status === 'loading'
-              ? `Memuat ${engineStore.overallProgress}%`
-              : engineStore.status === 'error'
-                ? 'Error Runtime'
-                : 'Inisialisasi'}
-        </span>
-        {#if engineStore.modelSet}
-          <span class="meta-pill">{engineStore.modelSet.totalDownloadMb.toFixed(1)} MB ONNX</span>
-        {/if}
-      </div>
-      <p class="runtime-desc">
-        Perangkat: <strong>{engineStore.adapterDesc}</strong> ·
-        {#if engineStore.capabilities}
-          {engineStore.capabilities.crossOriginIsolated
-            ? `SharedArrayBuffer aktif (${engineStore.wasmThreads} thread WASM)`
-            : 'Mode single-thread (COOP/COEP belum aktif)'}
-        {:else}
-          Mengecek kapabilitas WebGPU &amp; WASM…
-        {/if}
-      </p>
-    </div>
-
-    <div class="runtime-cta">
-      <a href="/tentang" class="btn-pearl-capsule">Diagnostik Sistem</a>
-      <a href="/monitoring" class="btn-secondary-pill btn-compact">
-        <span>Buka Kamera</span>
-        <ArrowRight size={15} strokeWidth={2} />
-      </a>
-    </div>
   </section>
 
   <!-- Grafik Self-Hosted Chart.js -->
   <DashboardCharts {stats} />
 
   <!-- Tabel Ringkas Pelanggaran Terbaru -->
-  <section class="utility-card table-card" aria-label="Riwayat Pelanggaran Terbaru">
+  <section class="utility-card table-card" aria-label="Pelanggaran Terbaru">
     <div class="table-head">
       <div>
         <h2 class="section-title">Pelanggaran Terbaru</h2>
-        <p class="section-subtitle">
-          Menampilkan maksimal 8 kejadian <strong>TIDAK SESUAI</strong> terbaru pada rentang waktu
-          aktif.
-        </p>
+        <p class="section-subtitle">8 temuan tidak sesuai terbaru pada periode terpilih.</p>
       </div>
       <a href="/monitoring#riwayat" class="link-action">
-        <span>Lihat Semua Riwayat</span>
+        <span>Semua Riwayat</span>
         <ArrowRight size={15} strokeWidth={2} />
       </a>
     </div>
@@ -281,20 +243,20 @@
           <thead>
             <tr>
               <th>Waktu</th>
-              <th>ID</th>
+              <th>Subjek</th>
               <th>Sumber</th>
-              <th>Alasan Evaluasi</th>
-              <th>Temuan Utama</th>
-              <th>Prob. Sesuai</th>
+              <th>Keterangan</th>
+              <th>Atribut</th>
+              <th>Keyakinan</th>
             </tr>
           </thead>
           <tbody>
             {#each stats.recentViolations as row (row.id ?? row.timestamp)}
               <tr>
                 <td class="mono-cell">{formatTime(row.timestamp)}</td>
-                <td class="mono-cell">#{row.trackId}</td>
-                <td><span class="meta-pill">{formatSource(row.source)}</span></td>
-                <td class="reason-cell">{row.reason}</td>
+                <td class="mono-cell">{row.trackId > 0 ? `#${row.trackId}` : 'Manual'}</td>
+                <td><span class="meta-pill">{formatSourceLabel(row.source)}</span></td>
+                <td class="reason-cell">{formatDisplayReason(row.reason)}</td>
                 <td>{formatAttrList(row)}</td>
                 <td class="mono-cell">
                   {row.probSesuai !== null ? `${(row.probSesuai * 100).toFixed(1)}%` : '—'}
@@ -306,12 +268,11 @@
       </div>
     {:else}
       <div class="empty-table">
-        <p class="empty-table-title">Tidak ada pelanggaran pada rentang waktu ini</p>
+        <p class="empty-table-title">Belum ada pelanggaran</p>
         <p class="empty-table-desc">
-          Jalankan Live Monitoring melalui Webcam, Upload Gambar, atau Upload Video untuk mencatat
-          kejadian etika berpakaian secara otomatis.
+          Mulai pemeriksaan lewat kamera, foto, atau video di halaman Live Monitoring.
         </p>
-        <a href="/monitoring" class="btn-primary btn-compact">Mulai Pemeriksaan</a>
+        <a href="/monitoring" class="btn-primary btn-compact">Buka Live Monitoring</a>
       </div>
     {/if}
   </section>
@@ -340,15 +301,6 @@
     max-width: 640px;
   }
 
-  .eyebrow {
-    margin: 0 0 6px;
-    font-size: 12px;
-    font-weight: 600;
-    letter-spacing: 0.02em;
-    color: var(--color-primary);
-    text-transform: uppercase;
-  }
-
   .page-title {
     margin: 0;
     font-family: var(--font-display);
@@ -360,12 +312,12 @@
   }
 
   .page-desc {
-    margin: 8px 0 0;
+    margin: 6px 0 0;
     font-size: 15px;
     font-weight: 400;
     line-height: 1.44;
     letter-spacing: -0.22px;
-    color: var(--color-ink-muted-80);
+    color: var(--color-ink-muted-48);
   }
 
   .header-actions {
@@ -408,12 +360,18 @@
     font-weight: 600;
   }
 
-  .error-banner {
+  .notice-banner {
+    padding: 14px 18px;
     display: flex;
     align-items: center;
     gap: var(--space-xs);
     font-size: 14px;
+    color: var(--color-ink-muted-80);
+  }
+
+  .error-banner {
     border-color: var(--color-ink);
+    color: var(--color-ink);
   }
 
   /* 4 KPI Utility Cards */
@@ -503,45 +461,6 @@
     border-radius: var(--rounded-pill);
     background-color: var(--color-primary);
     transition: width 0.25s ease;
-  }
-
-  /* Runtime Strip */
-  .runtime-strip {
-    padding: 18px 22px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-md);
-    flex-wrap: wrap;
-  }
-
-  .runtime-info {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    min-width: 0;
-  }
-
-  .runtime-badge-row {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    flex-wrap: wrap;
-  }
-
-  .runtime-desc {
-    margin: 0;
-    font-size: 13px;
-    line-height: 1.4;
-    letter-spacing: -0.16px;
-    color: var(--color-ink-muted-80);
-  }
-
-  .runtime-cta {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    flex-wrap: wrap;
   }
 
   /* Table Card */
@@ -653,7 +572,7 @@
 
   .empty-table-desc {
     margin: 0;
-    max-width: 440px;
+    max-width: 420px;
     font-size: 13px;
     line-height: 1.45;
     color: var(--color-ink-muted-48);
