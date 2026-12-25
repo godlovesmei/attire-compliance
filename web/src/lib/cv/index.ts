@@ -11,3 +11,4 @@ export * from './scheduler.js';
 export * from './smoothing.js';
 export * from './tracker.js';
 export * from './types.js';
+export * from './viewport.js';

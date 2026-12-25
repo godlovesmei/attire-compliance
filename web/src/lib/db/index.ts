@@ -392,12 +392,22 @@ export async function getDashboardStats(
 
 /** Kompres sumber visual menjadi thumbnail JPEG ringan (max lebar 320px, kualitas 0.70). */
 export async function createCompressedThumbnailBlob(
-  source: HTMLVideoElement | HTMLCanvasElement | ImageBitmap,
+  source: HTMLVideoElement | HTMLImageElement | HTMLCanvasElement | ImageBitmap,
   maxWidth = 320,
   quality = 0.7
 ): Promise<{ readonly blob: Blob; readonly width: number; readonly height: number } | null> {
-  const srcW = source instanceof HTMLVideoElement ? source.videoWidth : source.width;
-  const srcH = source instanceof HTMLVideoElement ? source.videoHeight : source.height;
+  const srcW =
+    source instanceof HTMLVideoElement
+      ? source.videoWidth
+      : source instanceof HTMLImageElement
+        ? source.naturalWidth
+        : source.width;
+  const srcH =
+    source instanceof HTMLVideoElement
+      ? source.videoHeight
+      : source instanceof HTMLImageElement
+        ? source.naturalHeight
+        : source.height;
   if (!srcW || !srcH) return null;
 
   const scale = Math.min(1, maxWidth / srcW);
