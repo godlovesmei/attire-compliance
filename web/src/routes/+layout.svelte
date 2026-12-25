@@ -3,7 +3,6 @@
   import '$lib/styles/tokens.css';
   import '$lib/styles/components.css';
 
-  import { onMount } from 'svelte';
   import { page } from '$app/state';
   import { X } from 'lucide-svelte';
 
@@ -14,11 +13,6 @@
 
   let sidebarCollapsed = $state(false);
   let mobileMenuOpen = $state(false);
-
-  onMount(() => {
-    // Inisialisasi Web Worker & sesi ONNX tepat 1 kali di root layout
-    engineStore.initOnce();
-  });
 
   // Pastikan stream kamera dilepas bersih setiap kali pengguna meninggalkan /monitoring
   $effect(() => {

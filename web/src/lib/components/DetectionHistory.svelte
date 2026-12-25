@@ -294,6 +294,8 @@
     <label class="search-pill">
       <Search size={15} strokeWidth={1.9} />
       <input
+        id="history-search"
+        name="history-search"
         type="search"
         bind:value={searchQuery}
         placeholder="Cari status, atribut (sandal, almamater), atau keterangan…"

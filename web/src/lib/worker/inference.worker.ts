@@ -86,6 +86,7 @@ async function recoverToWasmFallback(reason: string): Promise<void> {
       modelBaseUrl: lastInitPayload.modelBaseUrl,
       ortWasmPath: lastInitPayload.ortWasmPath,
       forceWasm: true,
+      lowMemory: lastInitPayload.lowMemory,
       onProgress: (progress) => post({ type: 'PROGRESS', progress }),
     });
     bundle = nextBundle;
@@ -122,6 +123,7 @@ async function handleInit(payload: WorkerInitPayload): Promise<void> {
       modelBaseUrl: payload.modelBaseUrl,
       ortWasmPath: payload.ortWasmPath,
       forceWasm: payload.forceWasm,
+      lowMemory: payload.lowMemory,
       onProgress: (progress) => post({ type: 'PROGRESS', progress }),
       onDeviceLost: (reason) => {
         // Jika sedang inferensi, antrekan recovery tepat setelah frame saat ini selesai

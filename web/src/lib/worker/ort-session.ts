@@ -1,8 +1,8 @@
 /**
  * Manajemen sesi `onnxruntime-web` di Web Worker:
- * - Deteksi hardware (`WebGPU + shader-f16`, sesi campuran `WebGPU + WASM`, & `WASM multi-thread`)
- * - Cache API persisten (`attire-onnx-models-v1`) dengan streaming download progress
- * - Manajemen memori eksplisit (`try / finally` `tensor.dispose()`)
+ * - Deteksi hardware (`WebGPU + shader-f16`, sesi campuran `WebGPU + WASM`, `WASM multi-thread`, & mode mobile hemat RAM)
+ * - Cache API persisten (`attire-onnx-models-v1`) dengan streaming 1x pre-allocated buffer
+ * - Manajemen memori eksplisit (`try / finally` `tensor.dispose()` & pelepasan buffer segera pasca-create)
  * - Pemulihan otomatis saat WebGPU `device.lost` atau error runtime GPU -> fallback ke WASM
  */
 
@@ -54,20 +54,39 @@ export interface DetectedHardware {
   readonly wasmThreads: number;
 }
 
+function detectMobileUaInWorker(): boolean {
+  if (typeof navigator === 'undefined') return false;
+  return /iPad|iPhone|iPod|Android/i.test(navigator.userAgent || '');
+}
+
 /** Deteksi WebGPU, `shader-f16`, `crossOriginIsolated`, & jumlah thread WASM optimal. */
-export async function detectHardwareCapabilities(forceWasm = false): Promise<DetectedHardware> {
+export async function detectHardwareCapabilities(
+  forceWasm = false,
+  lowMemory = false
+): Promise<DetectedHardware> {
   const crossOriginIsolated = Boolean(globalThis.crossOriginIsolated);
   const hardwareConcurrency =
     typeof navigator !== 'undefined' && navigator.hardwareConcurrency
       ? navigator.hardwareConcurrency
       : 4;
-  const wasmThreads = crossOriginIsolated ? Math.min(4, Math.max(1, hardwareConcurrency)) : 1;
+  // Di iOS Safari / mobile, kunci ke 1 thread WASM agar tidak memicu nested pthread Worker OOM
+  const wasmThreads = lowMemory
+    ? 1
+    : crossOriginIsolated
+      ? Math.min(4, Math.max(1, hardwareConcurrency))
+      : 1;
 
   let webgpuAvailable = false;
   let shaderF16 = false;
-  let adapterDesc = 'CPU / WASM';
+  let adapterDesc = lowMemory ? 'CPU / WASM (Mode Mobile Hemat RAM)' : 'CPU / WASM';
 
-  if (!forceWasm && typeof navigator !== 'undefined' && 'gpu' in navigator && navigator.gpu) {
+  if (
+    !forceWasm &&
+    !lowMemory &&
+    typeof navigator !== 'undefined' &&
+    'gpu' in navigator &&
+    navigator.gpu
+  ) {
     try {
       const gpu = navigator.gpu as unknown as WebGpuNavigatorLike;
       const adapter = await gpu.requestAdapter();
@@ -76,7 +95,8 @@ export async function detectHardwareCapabilities(forceWasm = false): Promise<Det
         shaderF16 = adapter.features.has('shader-f16');
         const info = adapter.info;
         if (info) {
-          const desc = `${info.vendor ?? ''} ${info.architecture ?? ''} ${info.description ?? ''}`.trim();
+          const desc =
+            `${info.vendor ?? ''} ${info.architecture ?? ''} ${info.description ?? ''}`.trim();
           adapterDesc = desc || 'WebGPU Adapter';
         } else {
           adapterDesc = 'WebGPU Adapter';
@@ -104,9 +124,13 @@ export function configureOrtEnv(ortWasmPath = '/ort/', wasmThreads = 1): void {
   ort.env.wasm.wasmPaths = ortWasmPath.endsWith('/') ? ortWasmPath : `${ortWasmPath}/`;
   ort.env.wasm.simd = true;
   ort.env.wasm.numThreads = wasmThreads;
+  ort.env.wasm.proxy = false;
 }
 
-/** Unduh bobot `.onnx` dengan Cache API persisten + streaming progress callback. */
+/**
+ * Unduh bobot `.onnx` dengan Cache API persisten + streaming 1x pre-allocated buffer
+ * (menghindari duplikasi chunks[] + copyForCache di RAM) sebelum InferenceSession.create().
+ */
 export async function fetchModelBytesWithCache(
   baseUrl: string,
   assignment: ModelAssignment,
@@ -147,59 +171,112 @@ export async function fetchModelBytesWithCache(
     redirect: 'follow',
   });
   if (!response.ok) {
-    throw new Error(`Gagal mengunduh model ${assignment.file} dari ${url} (HTTP ${response.status})`);
+    throw new Error(
+      `Gagal mengunduh model ${assignment.file} dari ${url} (HTTP ${response.status})`
+    );
   }
 
   const contentLengthHeader = response.headers.get('content-length');
   const parsedContentLength = contentLengthHeader ? Number(contentLengthHeader) : 0;
-  const totalBytes =
-    Number.isFinite(parsedContentLength) && parsedContentLength > 0
-      ? parsedContentLength
-      : estTotal;
+  const hasExactContentLength =
+    Number.isFinite(parsedContentLength) && parsedContentLength > 0;
+  const totalBytes = hasExactContentLength ? parsedContentLength : estTotal;
 
   let bytes: Uint8Array;
   if (response.body) {
     const reader = response.body.getReader();
-    const chunks: Uint8Array[] = [];
     let loadedBytes = 0;
 
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      if (value) {
-        chunks.push(value);
-        loadedBytes += value.byteLength;
-        const pct = totalBytes > 0 ? Math.min(99, Math.round((loadedBytes / totalBytes) * 100)) : 50;
-        onProgress?.({
-          modelKey: assignment.key,
-          file: assignment.file,
-          loadedBytes,
-          totalBytes,
-          percent: pct,
-          fromCache: false,
-          phase: 'downloading',
-        });
-      }
-    }
+    if (hasExactContentLength) {
+      // Pre-alokasi 1x buffer agar puncak memori hanya 1x ukuran model (tanpa chunks[] terpisah)
+      const prealloc = new Uint8Array(parsedContentLength);
+      let overflowChunks: Uint8Array[] | null = null;
 
-    bytes = new Uint8Array(loadedBytes);
-    let offset = 0;
-    for (const chunk of chunks) {
-      bytes.set(chunk, offset);
-      offset += chunk.byteLength;
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        if (value) {
+          if (!overflowChunks && loadedBytes + value.byteLength <= prealloc.byteLength) {
+            prealloc.set(value, loadedBytes);
+          } else {
+            // Fallback defensif bila ukuran stream aktual melebihi Content-Length
+            if (!overflowChunks) {
+              overflowChunks = [prealloc.subarray(0, loadedBytes)];
+            }
+            overflowChunks.push(value);
+          }
+          loadedBytes += value.byteLength;
+          const pct = Math.min(99, Math.round((loadedBytes / totalBytes) * 100));
+          onProgress?.({
+            modelKey: assignment.key,
+            file: assignment.file,
+            loadedBytes,
+            totalBytes,
+            percent: pct,
+            fromCache: false,
+            phase: 'downloading',
+          });
+        }
+      }
+
+      if (overflowChunks) {
+        bytes = new Uint8Array(loadedBytes);
+        let offset = 0;
+        for (const chunk of overflowChunks) {
+          bytes.set(chunk, offset);
+          offset += chunk.byteLength;
+        }
+        overflowChunks.length = 0;
+      } else if (loadedBytes === prealloc.byteLength) {
+        bytes = prealloc;
+      } else {
+        bytes = prealloc.slice(0, loadedBytes);
+      }
+    } else {
+      // Fallback jika server tidak mengirimkan header Content-Length
+      const chunks: Uint8Array[] = [];
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        if (value) {
+          chunks.push(value);
+          loadedBytes += value.byteLength;
+          const pct =
+            totalBytes > 0 ? Math.min(99, Math.round((loadedBytes / totalBytes) * 100)) : 50;
+          onProgress?.({
+            modelKey: assignment.key,
+            file: assignment.file,
+            loadedBytes,
+            totalBytes,
+            percent: pct,
+            fromCache: false,
+            phase: 'downloading',
+          });
+        }
+      }
+
+      bytes = new Uint8Array(loadedBytes);
+      let offset = 0;
+      for (const chunk of chunks) {
+        bytes.set(chunk, offset);
+        offset += chunk.byteLength;
+      }
+      chunks.length = 0;
     }
   } else {
     bytes = new Uint8Array(await response.arrayBuffer());
   }
 
-  // Simpan ke Cache API untuk kunjungan berikutnya
+  // Simpan ke Cache API dan tunggu selesai SEBELUM InferenceSession.create() tanpa duplikasi buffer 2x
   if (cache) {
     try {
-      const copyForCache = new Uint8Array(bytes.byteLength);
-      copyForCache.set(bytes);
+      const bufferForCache =
+        bytes.byteOffset === 0 && bytes.byteLength === bytes.buffer.byteLength
+          ? bytes.buffer
+          : bytes.slice().buffer;
       await cache.put(
         url,
-        new Response(copyForCache.buffer, {
+        new Response(bufferForCache as ArrayBuffer, {
           status: 200,
           headers: {
             'Content-Type': 'application/octet-stream',
@@ -228,16 +305,21 @@ export async function fetchModelBytesWithCache(
 async function createAndWarmupSession(
   bytes: Uint8Array,
   assignment: ModelAssignment,
+  lowMemory: boolean,
   onProgress?: (progress: ModelLoadProgress) => void
 ): Promise<ort.InferenceSession> {
-  const session = await ort.InferenceSession.create(bytes, {
+  const sessionOptions: ort.InferenceSession.SessionOptions = {
     executionProviders: [assignment.backend],
-    graphOptimizationLevel: 'all',
-  });
+    graphOptimizationLevel: lowMemory ? 'basic' : 'all',
+    enableCpuMemArena: !lowMemory,
+    enableMemPattern: !lowMemory,
+  };
+  const session = await ort.InferenceSession.create(bytes, sessionOptions);
 
-  // Warmup 1x dengan explicit tensor.dispose() agar shader WebGPU terkompilasi sebelum Mulai
+  // Warmup 1x untuk desktop/WebGPU agar shader terkompilasi sebelum Mulai;
+  // di mode mobile hemat RAM (WASM CPU), lewati dummy warmup untuk mencegah lonjakan RAM awal.
   const inName = session.inputNames[0];
-  if (inName) {
+  if (!lowMemory && inName) {
     const dummyData = new Float32Array(3 * assignment.imgsz * assignment.imgsz);
     const dummyTensor = new ort.Tensor('float32', dummyData, [
       1,
@@ -269,6 +351,25 @@ async function createAndWarmupSession(
   });
 
   return session;
+}
+
+/** Muat 1 sesi secara terisolasi agar buffer `.onnx` mentah segera keluar scope & bebas GC. */
+async function loadSingleSession(
+  modelBaseUrl: string,
+  assignment: ModelAssignment,
+  lowMemory: boolean,
+  onProgress?: (progress: ModelLoadProgress) => void
+): Promise<ort.InferenceSession> {
+  let bytes: Uint8Array | null = await fetchModelBytesWithCache(
+    modelBaseUrl,
+    assignment,
+    onProgress
+  );
+  try {
+    return await createAndWarmupSession(bytes, assignment, lowMemory, onProgress);
+  } finally {
+    bytes = null;
+  }
 }
 
 /**
@@ -341,21 +442,30 @@ export async function releaseSessionBundle(bundle: OrtSessionBundle | null): Pro
   }
 }
 
-/** Inisialisasi 3 sesi model (mendukung sesi campuran WebGPU + WASM) dengan fallback otomatis ke WASM. */
+/** Inisialisasi 3 sesi model (desktop WebGPU/WASM 4T atau mobile WASM 1T hemat RAM) dengan fallback otomatis. */
 export async function initializeSessionBundle(options: {
   readonly modelBaseUrl: string;
   readonly ortWasmPath?: string;
   readonly forceWasm?: boolean;
+  readonly lowMemory?: boolean;
   readonly onProgress?: (progress: ModelLoadProgress) => void;
   readonly onDeviceLost?: (reason: string) => void;
 }): Promise<{ readonly bundle: OrtSessionBundle; readonly fallbackReason: string | null }> {
-  const hw = await detectHardwareCapabilities(options.forceWasm ?? false);
+  const lowMemory = options.lowMemory ?? detectMobileUaInWorker();
+  const forceWasm = options.forceWasm ?? lowMemory;
+  const hw = await detectHardwareCapabilities(forceWasm, lowMemory);
   configureOrtEnv(options.ortWasmPath ?? '/ort/', hw.wasmThreads);
 
   const primarySet = selectRuntimeModelSet(hw.capabilities);
 
   try {
-    const bundle = await loadBundleForSet(primarySet, hw, options.modelBaseUrl, options.onProgress);
+    const bundle = await loadBundleForSet(
+      primarySet,
+      hw,
+      options.modelBaseUrl,
+      lowMemory,
+      options.onProgress
+    );
     if (primarySet.tier !== 'wasm_cpu' && options.onDeviceLost) {
       attachWebGpuDeviceLostHandler(options.onDeviceLost);
     }
@@ -377,7 +487,13 @@ export async function initializeSessionBundle(options: {
       adapterDesc: `Fallback WASM (${hw.wasmThreads}T)`,
       wasmThreads: hw.wasmThreads,
     };
-    const bundle = await loadBundleForSet(wasmSet, wasmHw, options.modelBaseUrl, options.onProgress);
+    const bundle = await loadBundleForSet(
+      wasmSet,
+      wasmHw,
+      options.modelBaseUrl,
+      lowMemory,
+      options.onProgress
+    );
     return { bundle, fallbackReason: reason };
   }
 }
@@ -386,20 +502,33 @@ async function loadBundleForSet(
   modelSet: RuntimeModelSet,
   hw: DetectedHardware,
   modelBaseUrl: string,
+  lowMemory: boolean,
   onProgress?: (progress: ModelLoadProgress) => void
 ): Promise<OrtSessionBundle> {
   const created: ort.InferenceSession[] = [];
   try {
-    const personBytes = await fetchModelBytesWithCache(modelBaseUrl, modelSet.person, onProgress);
-    const personSession = await createAndWarmupSession(personBytes, modelSet.person, onProgress);
+    const personSession = await loadSingleSession(
+      modelBaseUrl,
+      modelSet.person,
+      lowMemory,
+      onProgress
+    );
     created.push(personSession);
 
-    const attrBytes = await fetchModelBytesWithCache(modelBaseUrl, modelSet.attribute, onProgress);
-    const attributeSession = await createAndWarmupSession(attrBytes, modelSet.attribute, onProgress);
+    const attributeSession = await loadSingleSession(
+      modelBaseUrl,
+      modelSet.attribute,
+      lowMemory,
+      onProgress
+    );
     created.push(attributeSession);
 
-    const clfBytes = await fetchModelBytesWithCache(modelBaseUrl, modelSet.classifier, onProgress);
-    const classifierSession = await createAndWarmupSession(clfBytes, modelSet.classifier, onProgress);
+    const classifierSession = await loadSingleSession(
+      modelBaseUrl,
+      modelSet.classifier,
+      lowMemory,
+      onProgress
+    );
     created.push(classifierSession);
 
     return {

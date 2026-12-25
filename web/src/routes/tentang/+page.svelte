@@ -53,6 +53,7 @@
 
   let diagLoading = $state(false);
   let sharedArrayBufferReady = $state(false);
+  let crossOriginIsolatedReady = $state(false);
   let confirmClearCache = $state(false);
   let cacheNotice = $state<string | null>(null);
 
@@ -178,6 +179,7 @@
   async function refreshDiagnostics(): Promise<void> {
     diagLoading = true;
     sharedArrayBufferReady = typeof SharedArrayBuffer !== 'undefined';
+    crossOriginIsolatedReady = Boolean(globalThis.crossOriginIsolated);
 
     // 1. Inspeksi Cache API untuk berkas .onnx
     if (typeof caches !== 'undefined') {
@@ -540,28 +542,43 @@
           <div class="diag-tile">
             <span class="metric-label">Mode Akselerasi</span>
             <strong class="diag-val accent">{engineStore.runtimeBadge}</strong>
-            <span class="metric-sub">{engineStore.adapterDesc}</span>
+            <span class="metric-sub">
+              {engineStore.status === 'idle'
+                ? 'Model otomatis dimuat saat membuka Live Monitoring'
+                : engineStore.adapterDesc}
+            </span>
           </div>
 
           <div class="diag-tile">
             <span class="metric-label">WebGPU &amp; shader-f16</span>
             <strong class="diag-val">
-              {engineStore.capabilities?.webgpuAvailable ? 'WebGPU Aktif' : 'CPU / WASM'}
+              {#if engineStore.capabilities}
+                {engineStore.capabilities.webgpuAvailable ? 'WebGPU Aktif' : 'CPU / WASM'}
+              {:else}
+                Belum diperiksa
+              {/if}
             </strong>
             <span class="metric-sub">
-              shader-f16: {engineStore.capabilities?.shaderF16 ? 'Didukung (FP16)' : 'Tidak (INT8)'}
+              {#if engineStore.capabilities}
+                shader-f16: {engineStore.capabilities.shaderF16 ? 'Didukung (FP16)' : 'Tidak (INT8)'}
+              {:else}
+                Terdeteksi saat Live Monitoring dibuka
+              {/if}
             </span>
           </div>
 
           <div class="diag-tile">
             <span class="metric-label">Isolasi COOP / COEP</span>
             <strong class="diag-val">
-              {engineStore.capabilities?.crossOriginIsolated ? 'Aktif' : 'Nonaktif'}
+              {(engineStore.capabilities?.crossOriginIsolated ?? crossOriginIsolatedReady)
+                ? 'Aktif'
+                : 'Nonaktif'}
             </strong>
             <span class="metric-sub">
               SharedArrayBuffer: {sharedArrayBufferReady ? 'Tersedia' : 'Tidak'} ·
-              {engineStore.wasmThreads} thread WASM ({engineStore.capabilities?.hardwareConcurrency ?? '—'}
-              core)
+              {engineStore.capabilities
+                ? `${engineStore.wasmThreads} thread WASM (${engineStore.capabilities.hardwareConcurrency} core)`
+                : 'Siap untuk multithreading'}
             </span>
           </div>
 

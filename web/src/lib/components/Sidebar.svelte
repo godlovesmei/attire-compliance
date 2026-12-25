@@ -48,14 +48,14 @@
       case 'error':
         return {
           title: 'Gagal memuat model',
-          hint: 'Muat ulang halaman untuk mencoba lagi',
+          hint: 'Buka Live Monitoring untuk coba lagi',
           tooltip: 'Gagal memuat model',
         };
       default:
         return {
-          title: 'Menyiapkan sistem…',
-          hint: 'Mohon tunggu sebentar',
-          tooltip: 'Menyiapkan sistem…',
+          title: 'Siap dimulai',
+          hint: 'Model dimuat di Live Monitoring',
+          tooltip: 'Model dimuat saat membuka Live Monitoring',
         };
     }
   });

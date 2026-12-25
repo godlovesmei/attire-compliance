@@ -4,6 +4,8 @@ Sistem deteksi etika berpakaian mahasiswa secara real-time berbasis **YOLOv12** 
 
 > Tugas Akhir — *Implementasi Sistem Deteksi Etika Berpakaian Mahasiswa menggunakan Metode YOLOv12 dan EfficientNetV2*
 > Program Studi Teknologi Rekayasa Elektronika, Politeknik Negeri Batam.
+>
+> **Demo Web Live (Vercel):** [https://attire-compliance.vercel.app](https://attire-compliance.vercel.app)
 
 ---
 

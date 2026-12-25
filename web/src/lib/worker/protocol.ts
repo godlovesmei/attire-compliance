@@ -67,6 +67,8 @@ export interface WorkerInitPayload {
   readonly modelBaseUrl: string;
   readonly ortWasmPath?: string;
   readonly forceWasm?: boolean;
+  /** Profil hemat RAM untuk iOS Safari / mobile: WASM 1 thread, tier 41,87 MB, tanpa MemArena. */
+  readonly lowMemory?: boolean;
 }
 
 export interface WorkerRuntimeConfig {

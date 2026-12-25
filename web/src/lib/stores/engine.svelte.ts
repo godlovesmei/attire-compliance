@@ -27,6 +27,19 @@ export type EngineStatus = 'idle' | 'loading' | 'ready' | 'error';
 
 export type FrameResultListener = (result: WorkerFrameResult) => void;
 
+/** Deteksi perangkat mobile / iOS WebKit (termasuk iPadOS desktop-UA via maxTouchPoints). */
+function detectMobileOrIOS(): boolean {
+  if (typeof navigator === 'undefined') return false;
+  const ua = navigator.userAgent || '';
+  const isIOSUa = /iPad|iPhone|iPod/i.test(ua);
+  const isIPadOSDesktopUa =
+    /Macintosh/i.test(ua) &&
+    typeof navigator.maxTouchPoints === 'number' &&
+    navigator.maxTouchPoints > 1;
+  const isAndroid = /Android/i.test(ua);
+  return isIOSUa || isIPadOSDesktopUa || isAndroid;
+}
+
 class InferenceEngineStore {
   status = $state<EngineStatus>('idle');
   capabilities = $state<HardwareCapabilities | null>(null);
@@ -63,9 +76,10 @@ class InferenceEngineStore {
     return Math.min(100, Math.round(sum / 3));
   });
 
-  /** Label ringkas akselerasi runtime untuk ditampilkan di Sidebar & Tentang Sistem. */
+  /** Label ringkas akselerasi runtime untuk ditampilkan di Tentang Sistem. */
   runtimeBadge = $derived.by(() => {
-    if (!this.modelSet) return 'Inisialisasi…';
+    if (this.status === 'idle') return 'Belum dimuat';
+    if (!this.modelSet) return 'Memuat…';
     switch (this.modelSet.tier) {
       case 'webgpu_f16':
         return 'WebGPU FP16';
@@ -76,14 +90,21 @@ class InferenceEngineStore {
     }
   });
 
-  /** Inisialisasi Web Worker tepat 1 kali pada root layout (idempotent). */
-  initOnce(options?: { readonly forceWasm?: boolean }): void {
-    if (!browser || this.initStarted) return;
+  /** Inisialisasi Web Worker tepat 1 kali secara lazy saat pengguna membuka /monitoring (idempotent). */
+  initOnce(options?: { readonly forceWasm?: boolean; readonly lowMemory?: boolean }): void {
+    if (!browser) return;
+    if (this.initStarted && this.status !== 'error') return;
+    if (this.worker) {
+      this.worker.terminate();
+      this.worker = null;
+    }
     this.initStarted = true;
     this.status = 'loading';
     this.errorMessage = null;
     this.progressMap = {};
 
+    const lowMemory = options?.lowMemory ?? detectMobileOrIOS();
+    const forceWasm = options?.forceWasm ?? lowMemory;
     const modelBaseUrl = (env.PUBLIC_MODEL_BASE_URL || '/models').replace(/\/+$/, '');
 
     try {
@@ -103,7 +124,8 @@ class InferenceEngineStore {
         payload: {
           modelBaseUrl,
           ortWasmPath: '/ort/',
-          forceWasm: options?.forceWasm ?? false,
+          forceWasm,
+          lowMemory,
         },
       };
       this.worker.postMessage(initReq);

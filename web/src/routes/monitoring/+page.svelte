@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onDestroy } from 'svelte';
+  import { onDestroy, onMount } from 'svelte';
   import {
     Camera,
     Film,
@@ -404,6 +404,11 @@
     }
   });
 
+  // Lazy init Web Worker & sesi ONNX tepat 1 kali saat pengguna masuk /monitoring (idempotent)
+  onMount(() => {
+    engineStore.initOnce();
+  });
+
   // Cleanup wajib saat meninggalkan halaman /monitoring
   onDestroy(() => {
     stopPumpLoop();
@@ -516,6 +521,19 @@
   </header>
 
   <div class="page-body">
+    {#if engineStore.status === 'error'}
+      <div class="utility-card error-notice" role="alert">
+        <span>Model gagal dimuat. Periksa koneksi internet lalu coba kembali.</span>
+        <button
+          type="button"
+          class="btn-secondary-pill btn-compact"
+          onclick={() => engineStore.initOnce()}
+        >
+          Coba Lagi
+        </button>
+      </div>
+    {/if}
+
     <!-- Control Dock: Upload (jika foto/video) + Mode Performa + Batas Keyakinan -->
     <section class="utility-card studio-dock" aria-label="Pengaturan Pemeriksaan">
       {#if mode === 'image' || mode === 'video'}
@@ -524,6 +542,8 @@
             <Upload size={15} strokeWidth={2} />
             <span>{mode === 'image' ? 'Pilih Foto' : 'Pilih Video'}</span>
             <input
+              id="media-upload-input"
+              name="media-upload"
               type="file"
               accept={mode === 'image' ? 'image/*' : 'video/*'}
               class="sr-only"
@@ -569,6 +589,7 @@
         </label>
         <input
           id="conf-slider"
+          name="confidence-threshold"
           type="range"
           min="0.15"
           max="0.90"
@@ -715,6 +736,18 @@
   }
 
   /* Studio Dock */
+  .error-notice {
+    padding: 14px 18px;
+    border-color: var(--color-ink);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    font-size: 14px;
+    color: var(--color-ink);
+  }
+
   .studio-dock {
     padding: 14px 18px;
     display: flex;

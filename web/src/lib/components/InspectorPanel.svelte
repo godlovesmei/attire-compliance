@@ -92,6 +92,8 @@
         <label class="track-select-wrap">
           <User size={13} strokeWidth={2} />
           <select
+            id="subject-select"
+            name="subject-select"
             class="track-select"
             aria-label="Pilih mahasiswa yang diperiksa"
             value={activePerson ? String(activePerson.trackId) : ''}
